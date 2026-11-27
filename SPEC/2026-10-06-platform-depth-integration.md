@@ -72,6 +72,12 @@ Todo artefato criado pelo simulador em domínio real é marcado como simulado:
 
 Consultas operacionais reais (Command Center, Reports, Audit por padrão) excluem artefatos simulados: `isSimulated = false` em `Incident`. Reports expõe um parâmetro explícito `includeSimulated` (default `false`) quando fizer sentido analítico.
 
+Uma execução com `applyToOperations=false` não escreve em ativos em nenhuma fase, inclusive ao concluir, cancelar ou falhar. Um evento com `applied: false` nunca autoriza restauração, mesmo que registre o estado anterior do ativo.
+
+Quando a execução altera um ativo, o encerramento restaura o status e a condição registrados antes da primeira alteração aplicada a esse ativo no run. A regra vale para falhas programadas e para o fluxo legado de equipamento, que registra a alteração em `INCIDENT_CREATE`. Eventos legados só autorizam restauração quando identificam o ativo, registram o estado anterior e confirmam a aplicação do efeito. Repetir falhas no mesmo ativo preserva a referência inicial de restauração.
+
+Eventos publicados por efeitos do simulador sobre incidentes ou ativos identificam a origem simulada e o run. A auditoria mantém o registro, mas exclui esses efeitos das leituras operacionais padrão, inclusive da listagem, Explorer, totais, facets e timelines. Eventos operacionais reais seguem as regras de visibilidade existentes. A trilha de lifecycle do próprio run continua sujeita às permissões de simulação e auditoria.
+
 ## 1.3 Lifecycle da execução
 
 Enum `SimulationStatus` é estendido com `FAILED`. O mapeamento normativo é:
@@ -1036,6 +1042,10 @@ E2E-6  RBAC: ADMIN, SUPERVISOR, OPERATOR, TECHNICIAN, VIEWER contra rota, endpoi
 ```
 
 ## 5.4 Infraestrutura
+
+O fluxo de verificação de isolamento cria um incidente real e um simulado para o mesmo pleito e intervalo. O Command Center só reflete o incidente real. As contagens e séries de Reports e os arquivos JSON, CSV e PDF seguem o escopo efetivo de cada consulta ou visão salva: por padrão só consideram o incidente real e, com `includeSimulated=true`, incluem também o simulado. O fluxo verifica exportação autorizada, negativa para visão privada de outro usuário e preservação dos filtros da visão. Na auditoria, o fluxo confirma a correlação HTTP de uma mudança real e a exclusão de efeitos simulados nas leituras operacionais.
+
+O aceite de estabilidade exige duas execuções consecutivas da suíte com o build do checkout e PostgreSQL de teste dedicado, migrado e semeado. Cada execução parte de um banco de teste isolado ou remove suas próprias fixtures. A validação não reutiliza servidores locais cuja revisão ou banco não possam ser confirmados.
 
 E2E usa o `playwright.config.ts` existente (API + preview do web). Requer:
 
