@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expandModuleCategory, loginAs, openModule } from './helpers/ui';
 
 test('navega do pleito ao local e volta pelo mapa', async ({ page }) => {
   await page.goto('/elections');
@@ -18,23 +19,27 @@ test('navega do pleito ao local e volta pelo mapa', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Seções eleitorais' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Seção \d+/ }).first()).toBeVisible();
 
-  const mapResponsePromise = page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/polling-places/map') &&
-      response.request().method() === 'GET',
-  );
-
-  await page.getByRole('link', { name: /Mapa/ }).click();
+  const navigation = await expandModuleCategory(page, 'Monitoramento');
+  const [mapResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/operational-map/features' &&
+        response.request().method() === 'GET',
+      { timeout: 20_000 },
+    ),
+    navigation.getByRole('link', { name: 'Mapa', exact: true }).click({ timeout: 10_000 }),
+  ]);
   await expect(page.getByRole('heading', { name: 'Mapa Operacional' })).toBeVisible();
 
-  const mapResponse = await mapResponsePromise;
   expect(mapResponse.ok()).toBeTruthy();
 
-  const marker = page.locator('.leaflet-overlay-pane .leaflet-interactive').first();
+  const marker = page.locator('.leaflet-marker-pane [data-type="POLLING_PLACE"]').first();
   await expect(marker).toBeVisible({ timeout: 30_000 });
   await marker.click({ force: true });
 
-  const viewPlaceLink = page.getByRole('link', { name: 'Ver local' });
+  const viewPlaceLink = page
+    .getByRole('complementary', { name: 'Detalhe da feature selecionada' })
+    .getByRole('link', { name: 'Abrir domínio' });
   await expect(viewPlaceLink).toBeVisible();
   await viewPlaceLink.click();
 
@@ -43,19 +48,8 @@ test('navega do pleito ao local e volta pelo mapa', async ({ page }) => {
 });
 
 test('abre módulos operacionais autenticados', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('E-mail').fill('admin@eops.local');
-  await page.getByLabel('Senha').fill(process.env.DEMO_ADMIN_PASSWORD ?? 'DemoElectionOps2026!');
-  await page.getByRole('button', { name: 'Entrar' }).click();
-
-  await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
-
-  await page.locator('a[href="/incidents"]').first().click();
-  await expect(page.getByRole('heading', { name: 'Central de Incidentes' })).toBeVisible();
-
-  await page.locator('a[href="/inventory"]').first().click();
-  await expect(page.getByRole('heading', { name: 'Inventário e Ativos' })).toBeVisible();
-
-  await page.locator('a[href="/simulator"]').first().click();
-  await expect(page.getByRole('heading', { name: 'Simulador Operacional' })).toBeVisible();
+  await loginAs(page, 'admin');
+  await openModule(page, 'Monitoramento', '/incidents', 'Central de Incidentes');
+  await openModule(page, 'Logística', '/inventory', 'Inventário e Ativos');
+  await openModule(page, 'Simulação', '/simulator', 'Simulador Operacional');
 });

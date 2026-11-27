@@ -10,16 +10,28 @@ export async function loginAs(page: Page, role: Role): Promise<void> {
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
 }
 
+/** Abre a categoria da navegação para verificar as rotas disponíveis ao perfil. */
+export async function expandModuleCategory(page: Page, name: string) {
+  const navigation = page.getByRole("navigation", { name: "Módulos da plataforma" });
+  const category = navigation.getByRole("button", { name, exact: true });
+  if (await category.getAttribute("aria-expanded", { timeout: 10_000 }) === "false") {
+    await category.click({ timeout: 10_000 });
+  }
+  return navigation;
+}
+
 /**
  * Navega pelo item de sidebar correspondente à rota, exercitando a navegação
  * real em vez de `page.goto`, e confirma o título da página.
  */
 export async function openModule(
   page: Page,
+  category: string,
   href: string,
   heading: string | RegExp,
 ): Promise<void> {
-  await page.locator(`a[href="${href}"]`).first().click();
+  const navigation = await expandModuleCategory(page, category);
+  await navigation.locator(`a[href="${href}"]`).click({ timeout: 10_000 });
   await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
 }
 

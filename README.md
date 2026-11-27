@@ -354,7 +354,7 @@ O Playwright:
 - carrega o `.env` da raiz;
 - inicia a API em `127.0.0.1:3001`;
 - inicia `vite preview` em `127.0.0.1:4173`;
-- reutiliza servidores já ativos localmente (`reuseExistingServer`);
+- inicia API e preview próprios e exige que as portas configuradas estejam livres;
 - usa `PLAYWRIGHT_CHANNEL` para escolher o navegador (`msedge` local, `chromium` em CI).
 
 Os helpers ficam em `tests/e2e/helpers/`:
