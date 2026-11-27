@@ -1,5 +1,7 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+Em 2026-11-29, o comando oficial e `cloc --version` falharam no checkout `d7cb51b6f4b5ee6a55b7099baf10bdcf8b44da2b`. O Windows retornou “Realocação Inválida da DLL do Sistema” ao iniciar `cloc.exe`. A medição e a versão do executável desta tentativa ficam pendentes. A saída histórica abaixo permanece como registro do destino medido.
+
 Estado em 2026-11-25: medição executada com cloc 2.12 no commit de produto `50fe51972335babb5085e1f1a9530e670028165a`, após as correções offline desta sessão. O executável oficial foi baixado para uma pasta ignorada e seu SHA-256 foi conferido com o release upstream. Nenhum valor foi estimado. O handoff seguinte altera somente Markdown, excluído do comando, e não muda esta medição de código.
 
 - Início inclusivo: `5bed0ad7aebf96538457a5f4e68833085a6976e5` (autor `ThiagoRM`, 2026-11-17).

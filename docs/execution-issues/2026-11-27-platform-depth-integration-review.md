@@ -1,0 +1,22 @@
+# Revisão de Profundidade e Integração — 2026-11-29
+
+Base da inspeção: `d7cb51b6f4b5ee6a55b7099baf10bdcf8b44da2b`. O diagnóstico usa a [SPEC de Profundidade e Integração](../../SPEC/2026-10-06-platform-depth-integration.md). As divergências abaixo foram identificadas por leitura do código. Os cenários descrevem como confirmá-las com PostgreSQL e API.
+
+| Prioridade | Lacuna e evidência | Verificação proposta |
+| --- | --- | --- |
+| 1 | Encerrar uma execução seca pode alterar um ativo real. `applyScenarioEvent` registra `previousStatus` para `ASSET_FAILURE` mesmo com `applied: false`. `closeRun` chama `restoreAssets`, que usa o estado anterior sem verificar `applyToOperations` ou `applied`. | Execute uma falha programada em modo seco, altere o ativo pela operação real e finalize, cancele ou falhe a execução. O status e a condição atuais devem permanecer. |
+| 1 | A execução legada que aplica uma falha real registra o estado anterior num evento `INCIDENT_CREATE`. A restauração lê apenas `ASSET_FAILURE`. O caminho legado pode deixar o ativo em manutenção após encerrar. | Execute uma falha de equipamento no fluxo legado com `applyToOperations=true`. Confira status e condição antes do tick, após o tick e após o encerramento. |
+| 2 | Efeitos simulados aplicados a ativos são publicados como `asset.status_changed` com o payload operacional comum. O consumidor de auditoria grava o evento e as consultas filtram por categoria e permissão. O evento `simulated_incident.created` é persistido, mas sua categoria é negada por padrão por ausência de mapeamento. | Consulte a auditoria com permissão de leitura de ativos após disparar uma falha simulada aplicada, e compare com uma mudança real no mesmo teste. Verifique listagem, Explorer e timeline sem perder a trilha operacional real. |
+| 2 | Os 30 testes E2E coletados incluem os seis fluxos normativos. A consulta E2E da auditoria verifica status HTTP, mas a suíte não cruza um incidente real e um simulado com Command Center, relatórios e exportações. Os filtros de incidentes foram encontrados no código do Command Center e de Reports. | Use o mesmo pleito e janela para um incidente real e um simulado. Compare totais padrão e `includeSimulated=true`, arquivos JSON/CSV/PDF, correlação HTTP na auditoria e acesso às visões salvas por perfil. |
+| 3 | Localmente, o Playwright pode reutilizar a API e o preview que estiverem nas portas configuradas. As fixtures criam registros em pleito semeado, e o helper de exclusão não é chamado pela suíte. Isso permite testar um build diferente ou acumular estado em reexecuções locais. | Rode os fluxos duas vezes com build atual e PostgreSQL isolado. Compare as falhas por fluxo e o estado das fixtures após cada rodada. O job E2E de CI já provisiona PostgreSQL, migra e semeia. |
+
+Referências no código: [simulador](../../plugins/simulation/operational-simulator/src/server/simulator.service.ts), [consumidor de auditoria](../../plugins/system/audit/src/server/audit.subscriber.ts), [categorias](../../plugins/system/audit/src/server/audit.rules.ts), [consultas de auditoria](../../plugins/system/audit/src/server/audit.service.ts), [relatórios](../../plugins/analytics/reports/src/server/reports.service.ts) e [Playwright](../../playwright.config.ts).
+
+## EXECUTION ISSUES RECONCILIATION
+
+| Issue | Antes | Depois | Ação e evidência | Impacto |
+| --- | --- | --- | --- | --- |
+| PostgreSQL local (`DATA_OR_INFRA`) | Sem `.env` e sem `DATABASE_URL` | Aberto | Docker CLI presente, mas `docker info` não encontrou o pipe da engine Linux. A coleta do Playwright funcionou. | `BLOCKS_CURRENT_TASK` para a confirmação E2E local. |
+| cloc (`TOOL_LIMITATION`) | Medição histórica preservada | Aberto para a revisão atual | O executável do PATH falhou ao iniciar com “Realocação Inválida da DLL do Sistema”. | `RELATED_NON_BLOCKING` para a revisão de integração. |
+
+Passaram a rastreabilidade da SPEC, as fronteiras dos 38 workspaces, os 822 testes no Vitest e o build de API/web. O Playwright coletou 30 cenários. `npm run e2e` encerrou antes do primeiro cenário porque o Prisma retornou `P1012` na inicialização da API por ausência de `DATABASE_URL`.
