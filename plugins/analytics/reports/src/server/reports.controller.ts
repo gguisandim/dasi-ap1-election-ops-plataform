@@ -59,6 +59,7 @@ export class ReportsController {
       categoryId: this.stringFilter(filters.categoryId),
       status: this.stringFilter(filters.status),
       severity: this.stringFilter(filters.severity),
+      includeSimulated: typeof filters.includeSimulated === "boolean" ? filters.includeSimulated : undefined,
     };
     const metrics = Array.isArray(saved.metricsJson)
       ? saved.metricsJson.filter((metric): metric is string => typeof metric === "string")

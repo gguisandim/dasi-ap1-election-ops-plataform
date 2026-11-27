@@ -42,6 +42,35 @@ describe("série temporal", () => {
     expect(series.totals).toEqual({ value: 3, sampleSize: 3 });
   });
 
+  it("recorta a observação ao período sem alterar os limites rotulados do bucket", async () => {
+    const instance = service(createPrisma({
+      incident: { findMany: [
+        incidentRow("anterior", "2026-10-01T08:00:00.000Z", {
+          status: "RESOLVED", resolvedAt: at("2026-10-01T14:00:00.000Z"),
+        }),
+        incidentRow("no-periodo", "2026-10-01T13:00:00.000Z", {
+          status: "RESOLVED", resolvedAt: at("2026-10-01T17:00:00.000Z"),
+        }),
+        incidentRow("limite", "2026-10-01T16:00:00.000Z", { status: "CANCELLED" }),
+      ] },
+    }));
+    const scope = { from: "2026-10-01T12:00:00.000Z", to: "2026-10-01T16:00:00.000Z" };
+    const range = {
+      bucketStart: "2026-10-01T00:00:00.000Z",
+      bucketEnd: "2026-10-02T00:00:00.000Z",
+    };
+    const opened = await instance.timeseries({ ...scope, metric: "incidentsOpened", granularity: "day" });
+    expect(opened.buckets).toEqual([expect.objectContaining({ ...range, value: 1, sampleSize: 1 })]);
+    expect(opened.totals).toEqual({ value: 1, sampleSize: 1 });
+    const resolved = await instance.timeseries({ ...scope, metric: "incidentsResolved", granularity: "day" });
+    expect(resolved.buckets).toEqual([expect.objectContaining({ ...range, value: 1, sampleSize: 1 })]);
+    const active = await instance.timeseries({ ...scope, metric: "incidentsActive", granularity: "day" });
+    expect(active.buckets).toEqual([expect.objectContaining({ ...range, value: 1 })]);
+
+    const detail = await instance.drilldown({ ...scope, ...range, metric: "incidentsOpened", limit: 10 });
+    expect(detail).toMatchObject({ ...range, total: 1, items: [{ id: "no-periodo" }] });
+  });
+
   it("rejeita granularidade, métrica, janela e período ausentes", async () => {
     const instance = service(createPrisma());
     await expect(instance.timeseries({ metric: "incidentsOpened", from: "2026-10-01T00:00:00.000Z", to: "2026-10-02T00:00:00.000Z", granularity: "month" })).rejects.toThrow(/Granularidade/);

@@ -57,6 +57,7 @@ export const REPORT_VIEW_FILTER_KEYS = [
   "categoryId",
   "status",
   "severity",
+  "includeSimulated",
 ] as const;
 
 export type ReportViewFilterKey = (typeof REPORT_VIEW_FILTER_KEYS)[number];

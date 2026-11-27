@@ -59,11 +59,11 @@ describe("ReportsController export por view", () => {
   });
 
   it("aplica a mesma resolucao ao PDF", async () => {
-    const saved = { ownerId: "user-1", name: "Minha visão", shared: false, filters: {}, metricsJson: [], granularity: "week", owner: { name: "Operador" } };
+    const saved = { ownerId: "user-1", name: "Minha visão", shared: false, filters: { includeSimulated: true }, metricsJson: [], granularity: "week", owner: { name: "Operador" } };
     const { controller, service } = setup(saved);
     const res = response();
-    await controller.pdf({ viewId: "view-1" }, request(), res);
-    expect(service.pdf).toHaveBeenCalledWith({}, expect.objectContaining({ granularity: "week" }));
+    await controller.pdf({ viewId: "view-1", includeSimulated: false }, request(), res);
+    expect(service.pdf).toHaveBeenCalledWith({ includeSimulated: true }, expect.objectContaining({ granularity: "week" }));
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", "attachment; filename=relatorio-minha-visao.pdf");
   });
 });

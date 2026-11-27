@@ -27,11 +27,17 @@ const ALLOWED_FILTER_KEYS = new Set<string>(REPORT_VIEW_FILTER_KEYS);
 export function normalizeViewFilters(
   filters: Record<string, unknown> | undefined,
 ): Prisma.InputJsonValue {
-  const result: Record<string, string | string[]> = {};
+  const result: Record<string, string | string[] | boolean> = {};
   for (const [key, value] of Object.entries(filters ?? {})) {
     if (!ALLOWED_FILTER_KEYS.has(key))
       throw new BadRequestException(`Filtro nao suportado: ${key}.`);
     if (value === undefined || value === null) continue;
+    if (key === "includeSimulated") {
+      if (typeof value !== "boolean")
+        throw new BadRequestException(`Valor invalido para o filtro ${key}.`);
+      result[key] = value;
+      continue;
+    }
     if (typeof value === "string") {
       const trimmed = value.trim();
       if (trimmed) result[key] = trimmed;

@@ -32,6 +32,13 @@ describe("validação de filtros de view", () => {
     expect(() => normalizeViewFilters({ ownerId: "hack" })).toThrow(/nao suportado/);
   });
 
+  it("persiste a escolha explícita de incluir ou excluir dados simulados", () => {
+    expect(normalizeViewFilters({ includeSimulated: true })).toEqual({ includeSimulated: true });
+    expect(normalizeViewFilters({ includeSimulated: false })).toEqual({ includeSimulated: false });
+    expect(() => normalizeViewFilters({ includeSimulated: "true" })).toThrow(/Valor invalido/);
+    expect(() => normalizeViewFilters({ includeSimulated: ["true"] })).toThrow(/Valor invalido/);
+  });
+
   it("restringe métricas ao vocabulário", () => {
     expect(normalizeViewMetrics(["incidentsOpened", "incidentsOpened"])).toEqual(["incidentsOpened"]);
     expect(() => normalizeViewMetrics(["naoExiste"])).toThrow(/vocabulario/);
