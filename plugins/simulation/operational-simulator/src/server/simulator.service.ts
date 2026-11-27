@@ -37,7 +37,7 @@ type SideEffect =
 const runInclude = {
   election: { select: { id: true, name: true, year: true } },
   scenario: { select: { id: true, name: true, seed: true, speed: true, status: true, isTemplate: true, scoreWeights: true, objectives: true, successCriteria: true, failureCriteria: true, events: { orderBy: { offsetSeconds: "asc" as const } } } },
-  events: { orderBy: { offsetSeconds: "asc" as const }, include: { incident: { select: { code: true, status: true } }, asset: { select: { assetTag: true, name: true } }, pollingPlace: { select: { name: true } } } },
+  events: { orderBy: [{ offsetSeconds: "asc" as const }, { createdAt: "asc" as const }, { id: "asc" as const }], include: { incident: { select: { code: true, status: true } }, asset: { select: { assetTag: true, name: true } }, pollingPlace: { select: { name: true } } } },
   incidents: { select: { id: true, code: true, title: true, severity: true, status: true, slaDeadline: true, openedAt: true, acknowledgedAt: true, resolvedAt: true } },
   snapshots: { orderBy: { offsetSeconds: "asc" as const } },
   decisions: { orderBy: { offsetSeconds: "asc" as const }, include: { actor: { select: { id: true, name: true } } } },
@@ -200,11 +200,7 @@ export class SimulatorService {
     const executed = new Set(simulation.events.map((event) => event.scenarioEventId).filter((value): value is string => Boolean(value)));
     const pending = pendingScenarioEvents(scenarioEvents, nextElapsed, executed);
     const effects: SideEffect[] = [];
-    const appliedAssets = new Map<string, { status: AssetStatus; condition: AssetCondition }>();
-    for (const event of simulation.events) {
-      const payload = event.payload as Prisma.JsonObject | null;
-      if (event.assetId && event.eventType === SimulationScenarioEventType.ASSET_FAILURE && payload?.previousStatus) appliedAssets.set(event.assetId, { status: payload.previousStatus as AssetStatus, condition: (payload.previousCondition as AssetCondition) ?? AssetCondition.GOOD });
-    }
+    const appliedAssets = this.initialAppliedAssetStates(simulation);
     const created = await this.prisma.$transaction(async (tx) => {
       const results: unknown[] = [];
       let sequence = simulation.events.length;
@@ -215,7 +211,7 @@ export class SimulatorService {
       await tx.simulation.update({ where: { id: simulation.id }, data: { elapsedSeconds: nextElapsed } });
       return results;
     });
-    await this.publishEffects(simulation.electionId, effects);
+    await this.publishEffects(simulation.electionId, simulation.id, effects);
     return created;
   }
 
@@ -242,14 +238,14 @@ export class SimulatorService {
       await tx.simulation.update({ where: { id }, data: { elapsedSeconds: nextElapsed } });
       return [event];
     });
-    await this.publishEffects(simulation.electionId, effects);
+    await this.publishEffects(simulation.electionId, simulation.id, effects);
     return created;
   }
 
-  private async publishEffects(electionId: string, effects: SideEffect[]) {
+  private async publishEffects(electionId: string, simulationId: string, effects: SideEffect[]) {
     for (const effect of effects) {
-      if (effect.kind === "incident") await this.bus?.emit("simulated_incident.created", effect.payload);
-      else await this.bus?.emit("asset.status_changed", effect.payload);
+      if (effect.kind === "incident") await this.bus?.emit("simulated_incident.created", { ...effect.payload, isSimulated: true });
+      else await this.bus?.emit("asset.status_changed", { ...effect.payload, electionId, simulationId, isSimulated: true });
     }
   }
 
@@ -288,8 +284,8 @@ export class SimulatorService {
       const asset = await tx.asset.findUnique({ where: { id: scenarioEvent.targetId! }, include: { pollingPlace: true } });
       if (!asset) throw new BadRequestException("Ativo informado não foi encontrado.");
       if (simulation.applyToOperations) {
-        appliedAssets.set(asset.id, { status: asset.status, condition: asset.condition });
         await tx.asset.update({ where: { id: asset.id }, data: { status: AssetStatus.MAINTENANCE, condition: AssetCondition.ATTENTION } });
+        if (!appliedAssets.has(asset.id)) appliedAssets.set(asset.id, { status: asset.status, condition: asset.condition });
         effects.push({ kind: "asset", payload: { entityId: asset.id, assetTag: asset.assetTag, from: asset.status, to: AssetStatus.MAINTENANCE } });
       }
       return { ...base, title: `${asset.assetTag}: falha simulada`, description: `Falha registrada em ${asset.pollingPlace?.name ?? "local não alocado"}.`, result: "APPLIED", assetId: asset.id, pollingPlaceId: asset.pollingPlaceId, payload: { ...base.payload, previousStatus: asset.status, previousCondition: asset.condition, applied: simulation.applyToOperations } as Prisma.InputJsonObject };
@@ -301,10 +297,10 @@ export class SimulatorService {
       const restore = appliedAssets.get(asset.id) ?? { status: AssetStatus.AVAILABLE, condition: AssetCondition.GOOD };
       if (simulation.applyToOperations) {
         await tx.asset.update({ where: { id: asset.id }, data: { status: restore.status, condition: restore.condition } });
-        appliedAssets.delete(asset.id);
+        if (!appliedAssets.has(asset.id)) appliedAssets.set(asset.id, { status: asset.status, condition: asset.condition });
         effects.push({ kind: "asset", payload: { entityId: asset.id, assetTag: asset.assetTag, from: asset.status, to: restore.status } });
       }
-      return { ...base, title: `${asset.assetTag}: recuperação simulada`, description: "Ativo restaurado no replay.", result: "APPLIED", assetId: asset.id, pollingPlaceId: asset.pollingPlaceId, payload: { ...base.payload, applied: simulation.applyToOperations } as Prisma.InputJsonObject };
+      return { ...base, title: `${asset.assetTag}: recuperação simulada`, description: "Ativo restaurado no replay.", result: "APPLIED", assetId: asset.id, pollingPlaceId: asset.pollingPlaceId, payload: { ...base.payload, previousStatus: asset.status, previousCondition: asset.condition, applied: simulation.applyToOperations } as Prisma.InputJsonObject };
     }
 
     // Todos os demais tipos são estados simulados persistidos apenas no run.
@@ -352,13 +348,23 @@ export class SimulatorService {
     return buildSimulationScoreInput({ scenarioEvents: this.scenarioEventsOf(simulation), events: simulation.events, incidents: simulation.incidents, decisions: simulation.decisions, elapsedSeconds });
   }
 
-  private async restoreAssets(tx: Prisma.TransactionClient, simulation: RunRecord, appliedAssets: Map<string, { status: AssetStatus; condition: AssetCondition }>) {
-    const restored = new Map(appliedAssets);
+  /** Preserva o estado anterior ao primeiro efeito comprovadamente aplicado ao ativo. */
+  private initialAppliedAssetStates(simulation: RunRecord) {
+    const restored = new Map<string, { status: AssetStatus; condition: AssetCondition }>();
+    if (!simulation.applyToOperations) return restored;
     for (const event of simulation.events) {
       const payload = event.payload as Prisma.JsonObject | null;
-      if (event.assetId && event.eventType === SimulationScenarioEventType.ASSET_FAILURE && payload?.previousStatus) restored.set(event.assetId, { status: payload.previousStatus as AssetStatus, condition: (payload.previousCondition as AssetCondition) ?? AssetCondition.GOOD });
+      if (!event.assetId || restored.has(event.assetId) || payload?.applied !== true) continue;
+      if (!["ASSET_FAILURE", "ASSET_RECOVERY", "INCIDENT_CREATE"].includes(event.eventType)) continue;
+      if (event.eventType === "INCIDENT_CREATE" && event.scenarioEventId) continue;
+      if (!Object.values(AssetStatus).includes(payload.previousStatus as AssetStatus) || !Object.values(AssetCondition).includes(payload.previousCondition as AssetCondition)) continue;
+      restored.set(event.assetId, { status: payload.previousStatus as AssetStatus, condition: payload.previousCondition as AssetCondition });
     }
-    for (const [assetId, state] of restored) await tx.asset.update({ where: { id: assetId }, data: { status: state.status, condition: state.condition } });
+    return restored;
+  }
+
+  private async restoreAssets(tx: Prisma.TransactionClient, simulation: RunRecord) {
+    for (const [assetId, state] of this.initialAppliedAssetStates(simulation)) await tx.asset.update({ where: { id: assetId }, data: { status: state.status, condition: state.condition } });
   }
 
   private resolveSimulatedIncidents(tx: Prisma.TransactionClient, id: string) {
@@ -387,7 +393,7 @@ export class SimulatorService {
       metrics: { health, ...breakdown.counters, successEvaluated: outcome.successEvaluated, failureTriggered: outcome.failureTriggered, failureReasons: outcome.failureReasons } as unknown as Prisma.InputJsonValue,
     };
     const updated = await this.prisma.$transaction(async (tx) => {
-      await this.restoreAssets(tx, simulation, new Map());
+      await this.restoreAssets(tx, simulation);
       await this.resolveSimulatedIncidents(tx, simulation.id);
       await tx.simulationEvent.create({ data: { simulationId: simulation.id, eventType: to === SimulationStatus.CANCELLED ? "SIMULATION_CANCELLED" : to === SimulationStatus.FAILED ? "SIMULATION_FAILED" : "SIMULATION_FINISHED", title: to === SimulationStatus.CANCELLED ? "Simulação cancelada" : to === SimulationStatus.FAILED ? "Simulação falhou" : "Simulação encerrada", description: `Estado final registrado como ${to}.`, offsetSeconds: simulation.elapsedSeconds } });
       await this.writeClosingSnapshot(tx, simulation, simulation.elapsedSeconds, breakdown, health);

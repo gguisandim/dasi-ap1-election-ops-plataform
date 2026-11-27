@@ -107,7 +107,11 @@ export class AuditSubscriber implements OnModuleInit {
         electoralZoneId: scope.electoralZoneId,
         oldData: truncateAuditPayload(oldData) as Prisma.InputJsonValue | undefined,
         newData: truncateAuditPayload(newData) as Prisma.InputJsonValue,
-        metadata: truncateAuditPayload(sanitizeAuditValue({ occurredAt: event.occurredAt.toISOString() })) as Prisma.InputJsonValue,
+        metadata: truncateAuditPayload(sanitizeAuditValue({
+          occurredAt: event.occurredAt.toISOString(),
+          isSimulated: payload.isSimulated === true || event.name.startsWith("simulated_incident."),
+          ...(typeof payload.simulationId === "string" ? { simulationId: payload.simulationId } : {}),
+        })) as Prisma.InputJsonValue,
         createdAt: event.occurredAt,
       },
     });

@@ -179,4 +179,20 @@ describe("AuditService", () => {
     await expect(service.findOne("audit-1")).resolves.toMatchObject({ id: "audit-1" });
     await expect(service.findOne("missing")).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it("oculta efeito simulado no detalhe e no diff mesmo com acesso direto ao ID", async () => {
+    const event = {
+      id: "audit-sim-1",
+      entityId: "asset-1",
+      eventName: "asset.status_changed",
+      oldData: null,
+      newData: null,
+      metadata: { isSimulated: true, simulationId: "sim-1" },
+    };
+    const prisma = { auditEvent: { findUnique: vi.fn().mockResolvedValue(event) } } as unknown as PrismaService;
+    const service = new AuditService(prisma);
+
+    await expect(service.findOne(event.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.diff(event.id)).rejects.toBeInstanceOf(NotFoundException);
+  });
 });

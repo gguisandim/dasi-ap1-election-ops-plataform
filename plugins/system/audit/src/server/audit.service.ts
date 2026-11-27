@@ -20,9 +20,29 @@ const ACTOR_SELECT = { select: { id: true, name: true, email: true } } as const;
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Preserva registros históricos sem marcador e o lifecycle do próprio run. */
+  private operationalScope(): Prisma.AuditEventWhereInput {
+    return {
+      AND: [
+        { OR: [{ eventName: null }, { NOT: { eventName: { startsWith: "simulated_incident." } } }] },
+        { OR: [
+          { metadata: { equals: Prisma.DbNull } },
+          { metadata: { path: ["isSimulated"], equals: Prisma.AnyNull } },
+          { metadata: { path: ["isSimulated"], not: true } },
+        ] },
+      ],
+    };
+  }
+
+  private isSimulatedEffect(event: { eventName: string | null; metadata: unknown }) {
+    const metadata = event.metadata as Record<string, unknown> | null;
+    return event.eventName?.startsWith("simulated_incident.") || metadata?.isSimulated === true;
+  }
+
   private where(query: AuditQueryDto): Prisma.AuditEventWhereInput {
     this.assertWindow(query.from, query.to);
     return {
+      ...this.operationalScope(),
       actorId: query.actorId,
       action: query.action,
       eventName: query.eventName ? { contains: query.eventName, mode: "insensitive" } : undefined,
@@ -129,16 +149,16 @@ export class AuditService {
       where: { id },
       include: { actor: ACTOR_SELECT },
     });
-    if (!event) throw new NotFoundException("Evento de auditoria não encontrado.");
+    if (!event || this.isSimulatedEffect(event)) throw new NotFoundException("Evento de auditoria não encontrado.");
     return this.redact(event);
   }
 
   async diff(id: string) {
     const event = await this.prisma.auditEvent.findUnique({
       where: { id },
-      select: { id: true, eventName: true, entityType: true, entityId: true, oldData: true, newData: true },
+      select: { id: true, eventName: true, entityType: true, entityId: true, oldData: true, newData: true, metadata: true },
     });
-    if (!event) throw new NotFoundException("Evento de auditoria não encontrado.");
+    if (!event || this.isSimulatedEffect(event)) throw new NotFoundException("Evento de auditoria não encontrado.");
     const difference = buildAuditDiff(event.oldData, event.newData);
     return {
       id: event.id,
@@ -274,7 +294,7 @@ export class AuditService {
   }
 
   async entityTimeline(entityType: string, entityId: string, permissions: readonly string[] = []) {
-    const scoped: Prisma.AuditEventWhereInput = { entityType, entityId };
+    const scoped: Prisma.AuditEventWhereInput = { ...this.operationalScope(), entityType, entityId };
     const rows = await this.prisma.auditEvent.groupBy({ by: ["category"], where: scoped, _count: { _all: true } });
     const access = partitionCategories(
       [...rows.map((row) => row.category), categoryForEntityType(entityType)],
@@ -292,10 +312,10 @@ export class AuditService {
   }
 
   async correlation(correlationId: string, permissions: readonly string[] = []) {
-    const base: Prisma.AuditEventWhereInput = { correlationId };
+    const base: Prisma.AuditEventWhereInput = { ...this.operationalScope(), correlationId };
     const access = await this.resolveAccess(base, permissions);
     const where = this.restrictToCategories(base, access.allowed);
-    const [events, notifications] = await Promise.all([
+    const [events, notifications, simulatedEffects] = await Promise.all([
       this.prisma.auditEvent.findMany({ where, include: { actor: ACTOR_SELECT }, orderBy: { createdAt: "asc" }, take: 500 }),
       this.prisma.notification.findMany({
         where: { correlationId },
@@ -303,8 +323,18 @@ export class AuditService {
         take: 200,
         select: { id: true, userId: true, type: true, title: true, message: true, eventName: true, entityType: true, entityId: true, correlationId: true, createdAt: true, readAt: true },
       }),
+      this.prisma.auditEvent.findMany({
+        where: { correlationId, OR: [
+          { eventName: { startsWith: "simulated_incident." } },
+          { metadata: { path: ["isSimulated"], equals: true } },
+        ] },
+        select: { eventName: true, entityType: true, entityId: true },
+      }),
     ]);
+    const simulatedKeys = new Set(simulatedEffects.map((event) => JSON.stringify([event.eventName, event.entityId])));
     const visibleNotifications = notifications.filter((notification) =>
+      !notification.eventName?.startsWith("simulated_incident.") &&
+      !simulatedKeys.has(JSON.stringify([notification.eventName, notification.entityId])) &&
       canReadCategory(deriveCategory(notification.eventName, notification.entityType ?? ""), permissions),
     );
     return {

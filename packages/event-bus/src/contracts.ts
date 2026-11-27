@@ -139,6 +139,9 @@ export interface DomainEventMap {
   };
 
   "asset.status_changed": {
+    isSimulated?: boolean;
+    simulationId?: string;
+    electionId?: string;
     entityId: string;
     actorId?: string;
     assetTag: string;
@@ -1278,6 +1281,7 @@ export interface DomainEventMap {
     rationale: string;
   };
   "simulated_incident.created": {
+    isSimulated?: boolean;
     entityId: string;
     actorId?: string;
     code: string;
