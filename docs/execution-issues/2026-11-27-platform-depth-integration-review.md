@@ -20,3 +20,22 @@ Referências no código: [simulador](../../plugins/simulation/operational-simula
 | cloc (`TOOL_LIMITATION`) | Medição histórica preservada | Aberto para a revisão atual | O executável do PATH falhou ao iniciar com “Realocação Inválida da DLL do Sistema”. | `RELATED_NON_BLOCKING` para a revisão de integração. |
 
 Passaram a rastreabilidade da SPEC, as fronteiras dos 38 workspaces, os 822 testes no Vitest e o build de API/web. O Playwright coletou 30 cenários. `npm run e2e` encerrou antes do primeiro cenário porque o Prisma retornou `P1012` na inicialização da API por ausência de `DATABASE_URL`.
+
+## Implementação e reavaliação
+
+O [plano da fase](../plans/2026-11-27-platform-depth-integration.md) seguiu a SPEC atualizada em `2e623c3`. As regressões de restauração cobrem conclusão, cancelamento e falha sem escrita no ativo em execução seca e restauração do primeiro estado aplicado no fluxo legado. O novo cenário cross-domain confirma os resultados por API e usa o mesmo pleito e intervalo para comparar dados reais e simulados.
+
+| Questão | Estado na revisão | Ação e evidência | Impacto |
+| --- | --- | --- | --- |
+| Restauração de ativos | Aberta | Os eventos com aplicação confirmada determinam o primeiro status e a primeira condição a restaurar. A recuperação também registra o estado anterior. Vitest e cenário integrado cobrem as regressões. | Critérios de restauração cobertos. |
+| Origem simulada na auditoria | Aberta | O Event Bus carrega a origem simulada e o identificador do run. A auditoria conserva o registro e aplica o filtro nas leituras operacionais. A rodada focada confirmou a mudança real por correlação e a exclusão dos efeitos simulados. | Eventos históricos de ativo gravados sem proveniência não são reclassificados por inferência. |
+| Janela de Reports | Detectada no E2E | Na primeira rodada, o bucket diário retornou 4 incidentes diante de uma janela com 1. A série e o drill-down passaram a calcular a interseção com a janela solicitada. A regressão preserva rótulos alinhados e incidentes resolvidos na janela. | Corrigida. Visões salvas também preservam `includeSimulated` nas exportações. |
+| Estabilidade dos fluxos | Aberta | Desativada a reutilização de API e preview pelo Playwright. Os testes de mapa, navegação, RBAC e transmissão foram alinhados às rotas, categorias e respostas reais. | A rodada inicial registrou 25 aprovações e 6 falhas. A verificação focada seguinte aprovou 9 de 10 cenários e apontou a última asserção desatualizada no analytics de transmissão. |
+| Banco de teste | Bloqueava E2E local | O Docker foi iniciado e PostgreSQL 16 recebeu as 27 migrations e o seed. As rodadas de aceite usam bancos separados oriundos da base semeada. | Ambiente disponível para E2E. |
+| Identificação de modelo | Referência de testes em OpenCode indisponível | Agentes de implementação foram configurados para GPT-6 Astra com esforço baixo. A orquestração, o papel de testes e os commits usam `codex/model-unavailable` quando o identificador exato não foi exposto. | `RELATED_NON_BLOCKING`. |
+
+Validação estática concluída com checagem de tipos, ESLint e fronteiras de 38 workspaces. O build passou e 830 testes passaram no Vitest.
+
+As duas rodadas consecutivas de aceite passaram com 31 de 31 cenários cada, em 50,6 s e 50,7 s. Ambas usaram o build atual, API e preview iniciados pelo Playwright e um banco PostgreSQL 16 separado, migrado e semeado. O comando de cada rodada foi `playwright test --retries=0`. O bloqueio de infraestrutura da revisão inicial foi resolvido para esta entrega.
+
+O contêiner descartável foi encerrado após as rodadas. A medição oficial voltou a funcionar fora do sandbox com cloc 2.12. [Registro da medição](../metrics/LOC-ap2.md)

@@ -1,5 +1,60 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-29
+
+O comando oficial foi executado fora do sandbox com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `e47014151a2d2a7de5674bae990f4b0292f0aeb9`. O acréscimo líquido é de **11.904 linhas de código**. A meta de 100.000 linhas no recorte permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=26.96 s (30.0 files/s, 3877.9 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          638           4570           2029          73461
+ modified                       47              0              1            100
+ added                          53            522             53          10508
+ removed                         0              5              0             13
+CSS
+ same                           27            366             48           3680
+ modified                        1              0              0              0
+ added                           3             52              0            533
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             45              4            404
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           2             95             83            297
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          702           5679           2543          83316
+ modified                       49              0              1            188
+ added                          59            734            156          11917
+ removed                         0              5              0             13
+-------------------------------------------------------------------------------
+```
+
+## Histórico
+
 Em 2026-11-29, o comando oficial e `cloc --version` falharam no checkout `d7cb51b6f4b5ee6a55b7099baf10bdcf8b44da2b`. O Windows retornou “Realocação Inválida da DLL do Sistema” ao iniciar `cloc.exe`. A medição e a versão do executável desta tentativa ficam pendentes. A saída histórica abaixo permanece como registro do destino medido.
 
 Estado em 2026-11-25: medição executada com cloc 2.12 no commit de produto `50fe51972335babb5085e1f1a9530e670028165a`, após as correções offline desta sessão. O executável oficial foi baixado para uma pasta ignorada e seu SHA-256 foi conferido com o release upstream. Nenhum valor foi estimado. O handoff seguinte altera somente Markdown, excluído do comando, e não muda esta medição de código.

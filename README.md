@@ -12,6 +12,7 @@ Plataforma acadêmica modular para gestão, acompanhamento e simulação de oper
 - **Prompts/sessões:** consulte [`prompts/sessoes/`](prompts/sessoes/README.md).
 - **Ferramentas de IA registradas:** ChatGPT (GPT-5.6 Sol, quando explicitamente identificado) e Codex (modelo registrado somente quando a ferramenta/registro o expôs). Não inferimos modelos/tokens ausentes.
 - **Sessão de 2026-11-25:** Codex com `openai/gpt-6.1-sol` (orquestração, testes e documentação) e `openai/gpt-6-astra`, esforço `low` (implementação), confirmados nos metadados locais da execução.
+- **Sessão de 2026-11-29:** Codex com `openai/gpt-6-astra`, esforço `low`, para implementação. O identificador do modelo usado em orquestração, testes e commits não foi exposto.
 - **Histórico:** execute `powershell -ExecutionPolicy Bypass -File scripts/exportar-historico-git.ps1` para gerar um snapshot literal do Git.
 
 ### Comando oficial de LOC da atividade
@@ -28,6 +29,8 @@ cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
 ```
 
 Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
+
+A medição oficial de 2026-11-29 com cloc 2.12 usou o destino `e47014151a2d2a7de5674bae990f4b0292f0aeb9`. O recorte tem **11.917 linhas adicionadas, 188 modificadas e 13 removidas**, com acréscimo líquido de **11.904**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
 
 O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 94.290 linhas em 808 arquivos medido no checkout da entrega de vistoria em 2026-11-27.
 
