@@ -7,6 +7,7 @@ import type {
 import type { Paginated } from "@eops/shared/common";
 import type {
   AllocationStatus,
+  QualificationCheck,
   CheckType,
   DispatchPriority,
   DispatchStatus,
@@ -80,6 +81,7 @@ export const fieldTeamsService = {
       email: string;
       status: MemberAvailability;
       specialtyIds: string[];
+      qualifications: Array<{ specialtyId: string; validUntil: string }>;
     }>,
   ) => apiClient.patch<FieldMember>(`/field-teams/members/${id}`, input),
   roles: () => apiClient.get<FieldRole[]>("/field-teams/roles"),
@@ -129,6 +131,7 @@ export const fieldTeamsService = {
   allocations: (query: FieldFilters = {}) =>
     apiClient.get<FieldAllocation[]>("/field-teams/allocations", { query }),
   createAllocation: (input: {
+    requiredQualificationIds?: string[];
     electionId: string;
     teamId?: string;
     memberId?: string;
@@ -141,6 +144,23 @@ export const fieldTeamsService = {
     status?: AllocationStatus;
     notes?: string;
   }) => apiClient.post<FieldAllocation>("/field-teams/allocations", input),
+  qualificationCheck: (input: {
+    electionId: string;
+    teamId?: string;
+    memberId?: string;
+    electoralZoneId?: string;
+    pollingPlaceId?: string;
+    routeId?: string;
+    activity?: string;
+    startsAt: string;
+    endsAt?: string;
+    status?: AllocationStatus;
+    requiredQualificationIds?: string[];
+  }): Promise<QualificationCheck> =>
+    apiClient.post<QualificationCheck>(
+      "/field-teams/allocations/qualification-check",
+      input,
+    ),
   checks: (query: FieldFilters = {}) =>
     apiClient.get<FieldCheck[]>("/field-teams/checks", { query }),
   dispatches: (
@@ -153,7 +173,8 @@ export const fieldTeamsService = {
       priority?: DispatchPriority;
       active?: boolean;
     } = {},
-  ) => apiClient.get<FieldDispatchSummary[]>("/field-teams/dispatches", { query }),
+  ) =>
+    apiClient.get<FieldDispatchSummary[]>("/field-teams/dispatches", { query }),
   dispatch: (id: string) =>
     apiClient.get<FieldDispatchDetail>(`/field-teams/dispatches/${id}`),
   createDispatch: (input: {

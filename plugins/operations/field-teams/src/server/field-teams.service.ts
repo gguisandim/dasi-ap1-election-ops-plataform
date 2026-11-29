@@ -31,10 +31,20 @@ import {
   UpdateUnavailabilityDto,
 } from "./dto/field-teams.dto";
 
+import {
+  evaluateQualifications,
+  parseQualificationDate,
+} from "./member-qualification";
+
 const memberInclude = {
   role: true,
   specialties: { include: { specialty: true } },
   unavailability: { orderBy: { startsAt: "desc" as const } },
+} satisfies Prisma.FieldMemberInclude;
+
+const memberWithQualificationsInclude = {
+  ...memberInclude,
+  qualifications: { include: { specialty: true } },
 } satisfies Prisma.FieldMemberInclude;
 
 const teamInclude = {
@@ -253,7 +263,10 @@ export class FieldTeamsService {
   async findMember(id: string) {
     const member = await this.prisma.fieldMember.findUnique({
       where: { id },
-      include: { ...memberInclude, team: { include: { election: true } } },
+      include: {
+        ...memberWithQualificationsInclude,
+        team: { include: { election: true } },
+      },
     });
     if (!member) throw new NotFoundException("Membro não encontrado.");
     return member;
@@ -298,9 +311,78 @@ export class FieldTeamsService {
           "Uma ou mais especialidades são inválidas.",
         );
     }
-    const { specialtyIds, ...data } = dto;
+    const { specialtyIds, qualifications, ...data } = dto;
+    if (qualifications !== undefined) {
+      if (
+        !Array.isArray(qualifications) ||
+        qualifications.length > 100 ||
+        qualifications.some(
+          (item) =>
+            !item ||
+            typeof item.specialtyId !== "string" ||
+            typeof item.validUntil !== "string",
+        ) ||
+        new Set(qualifications.map((item) => item.specialtyId)).size !==
+          qualifications.length
+      ) {
+        throw new BadRequestException(
+          "Informe até 100 capacitações sem duplicatas.",
+        );
+      }
+    }
+    const parsedQualifications = qualifications?.map((item) => ({
+      specialtyId: item.specialtyId,
+      validUntil: parseQualificationDate(item.validUntil),
+    }));
     const member = await this.prisma.$transaction(async (tx) => {
-      await tx.fieldMember.update({ where: { id }, data });
+      await tx.fieldMember.update({
+        where: { id },
+        data: {
+          ...data,
+          ...(parsedQualifications !== undefined
+            ? { updatedAt: new Date() }
+            : {}),
+        },
+      });
+      if (parsedQualifications !== undefined) {
+        const existing = await tx.fieldMemberQualification.findMany({
+          where: { memberId: id },
+        });
+        const specialties = await tx.fieldSpecialty.findMany({
+          where: {
+            id: { in: parsedQualifications.map((item) => item.specialtyId) },
+          },
+        });
+        if (
+          parsedQualifications.some((item) => {
+            const specialty = specialties.find(
+              (entry) => entry.id === item.specialtyId,
+            );
+            return (
+              !specialty ||
+              (!specialty.active &&
+                !existing.some(
+                  (entry) =>
+                    entry.specialtyId === item.specialtyId &&
+                    entry.validUntil.getTime() === item.validUntil.getTime(),
+                ))
+            );
+          })
+        )
+          throw new BadRequestException(
+            "Novas capacitações ou renovações exigem especialidades ativas.",
+          );
+        await tx.fieldMemberQualification.deleteMany({
+          where: { memberId: id },
+        });
+        await tx.fieldMemberQualification.createMany({
+          data: parsedQualifications.map((item) => ({
+            memberId: id,
+            specialtyId: item.specialtyId,
+            validUntil: item.validUntil,
+          })),
+        });
+      }
       if (specialtyIds) {
         await tx.fieldMemberSpecialty.deleteMany({ where: { memberId: id } });
         await tx.fieldMemberSpecialty.createMany({
@@ -313,7 +395,7 @@ export class FieldTeamsService {
       }
       return tx.fieldMember.findUniqueOrThrow({
         where: { id },
-        include: memberInclude,
+        include: memberWithQualificationsInclude,
       });
     });
     if (dto.status && dto.status !== current.status) {
@@ -587,7 +669,10 @@ export class FieldTeamsService {
     });
   }
 
-  async createAllocation(dto: CreateAllocationDto, actorId?: string) {
+  private async validateAllocation(
+    dto: CreateAllocationDto,
+    db: Prisma.TransactionClient,
+  ) {
     if (!dto.teamId && !dto.memberId)
       throw new BadRequestException("Informe uma equipe ou um membro.");
     if (
@@ -599,10 +684,10 @@ export class FieldTeamsService {
       throw new BadRequestException("Informe zona, local, rota ou atividade.");
     const [team, member] = await Promise.all([
       dto.teamId
-        ? this.prisma.fieldTeam.findUnique({ where: { id: dto.teamId } })
+        ? db.fieldTeam.findUnique({ where: { id: dto.teamId } })
         : null,
       dto.memberId
-        ? this.prisma.fieldMember.findUnique({
+        ? db.fieldMember.findUnique({
             where: { id: dto.memberId },
             include: { team: true },
           })
@@ -616,8 +701,58 @@ export class FieldTeamsService {
       dto.electoralZoneId,
       dto.pollingPlaceId,
       dto.electionId,
+      db,
     );
-    const allocation = await this.prisma.fieldAllocation.create({
+  }
+
+  private async checkQualifications(
+    dto: CreateAllocationDto,
+    db: Prisma.TransactionClient,
+  ) {
+    const ids = dto.requiredQualificationIds ?? [];
+    if (
+      !Array.isArray(ids) ||
+      ids.length > 100 ||
+      new Set(ids).size !== ids.length
+    )
+      throw new BadRequestException(
+        "Informe até 100 requisitos sem duplicatas.",
+      );
+    if (!ids.length) return { eligible: true, incompatibilities: [] };
+    const startsAt = new Date(dto.startsAt);
+    const referenceDate = new Date(dto.endsAt ?? dto.startsAt);
+    if (
+      !Number.isFinite(startsAt.getTime()) ||
+      !Number.isFinite(referenceDate.getTime()) ||
+      referenceDate < startsAt
+    )
+      throw new BadRequestException("O fim não pode ser anterior ao início.");
+    const requirements = await db.fieldSpecialty.findMany({
+      where: { id: { in: ids }, active: true },
+    });
+    if (requirements.length !== ids.length)
+      throw new BadRequestException(
+        "Um ou mais requisitos são inválidos ou inativos.",
+      );
+    const members = await db.fieldMember.findMany({
+      where: dto.memberId
+        ? { id: dto.memberId }
+        : { teamId: dto.teamId, status: MemberAvailability.AVAILABLE },
+      include: { qualifications: true },
+    });
+    return evaluateQualifications(members, requirements, referenceDate);
+  }
+
+  async qualificationCheck(dto: CreateAllocationDto) {
+    await this.validateAllocation(dto, this.prisma);
+    return this.checkQualifications(dto, this.prisma);
+  }
+
+  private async writeAllocation(
+    dto: CreateAllocationDto,
+    db: Prisma.TransactionClient,
+  ) {
+    const allocation = await db.fieldAllocation.create({
       data: {
         ...dto,
         startsAt: new Date(dto.startsAt),
@@ -631,7 +766,7 @@ export class FieldTeamsService {
       },
     });
     if (dto.memberId) {
-      await this.prisma.fieldMember.update({
+      await db.fieldMember.update({
         where: { id: dto.memberId },
         data: {
           status:
@@ -641,7 +776,7 @@ export class FieldTeamsService {
         },
       });
     } else if (dto.teamId) {
-      await this.prisma.fieldMember.updateMany({
+      await db.fieldMember.updateMany({
         where: {
           teamId: dto.teamId,
           status: MemberAvailability.AVAILABLE,
@@ -653,6 +788,41 @@ export class FieldTeamsService {
               : MemberAvailability.ASSIGNED,
         },
       });
+    }
+    return allocation;
+  }
+
+  async createAllocation(dto: CreateAllocationDto, actorId?: string) {
+    let allocation;
+    if (dto.requiredQualificationIds?.length) {
+      try {
+        allocation = await this.prisma.$transaction(
+          async (tx) => {
+            await this.validateAllocation(dto, tx);
+            const result = await this.checkQualifications(dto, tx);
+            if (!result.eligible)
+              throw new ConflictException({
+                message: "A alocação possui incompatibilidades de habilitação.",
+                details: result,
+              });
+            return this.writeAllocation(dto, tx);
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2034"
+        ) {
+          throw new ConflictException(
+            "Os dados mudaram durante a operação. Consulte a compatibilidade e tente novamente.",
+          );
+        }
+        throw error;
+      }
+    } else {
+      await this.validateAllocation(dto, this.prisma);
+      allocation = await this.writeAllocation(dto, this.prisma);
     }
     await this.eventBus?.emit("field_team.allocated", {
       entityId: allocation.id,
@@ -762,13 +932,12 @@ export class FieldTeamsService {
     zoneId: string | undefined,
     placeId: string | undefined,
     electionId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ) {
     const [zone, place] = await Promise.all([
-      zoneId
-        ? this.prisma.electoralZone.findUnique({ where: { id: zoneId } })
-        : null,
+      zoneId ? db.electoralZone.findUnique({ where: { id: zoneId } }) : null,
       placeId
-        ? this.prisma.pollingPlace.findUnique({
+        ? db.pollingPlace.findUnique({
             where: { id: placeId },
             include: { electoralZone: true },
           })

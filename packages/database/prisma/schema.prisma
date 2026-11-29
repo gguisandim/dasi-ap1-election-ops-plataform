@@ -1998,6 +1998,7 @@ model FieldSpecialty {
   active               Boolean                                  @default(true)
   createdAt            DateTime                                 @default(now())
   updatedAt            DateTime                                 @updatedAt
+  qualifications       FieldMemberQualification[]
   members              FieldMemberSpecialty[]
   shiftRequirements    FieldShiftSpecialtyRequirement[]
   templateRequirements FieldShiftTemplateSpecialtyRequirement[]
@@ -2018,6 +2019,7 @@ model FieldMember {
   updatedAt               DateTime                    @updatedAt
   team                    FieldTeam                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   role                    FieldRole                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  qualifications          FieldMemberQualification[]
   specialties             FieldMemberSpecialty[]
   shifts                  FieldShift[]
   shiftAssignments        FieldShiftAssignment[]
@@ -2047,6 +2049,18 @@ model FieldMemberUnavailability {
 
   @@index([memberId, startsAt, endsAt])
   @@index([actorId, createdAt])
+}
+
+model FieldMemberQualification {
+  id          String         @id @default(cuid())
+  memberId    String
+  specialtyId String
+  validUntil  DateTime       @db.Date
+  member      FieldMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  specialty   FieldSpecialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, specialtyId])
+  @@index([specialtyId])
 }
 
 model FieldMemberSpecialty {
@@ -2281,6 +2295,7 @@ model FieldShiftHistory {
 }
 
 model FieldAllocation {
+  requiredQualificationIds String[] @default([])
   id              String                @id @default(cuid())
   electionId      String
   teamId          String?

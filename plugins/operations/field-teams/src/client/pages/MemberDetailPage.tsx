@@ -12,13 +12,11 @@ import {
   useAsync,
 } from "@eops/ui";
 import { Link, useParams } from "react-router-dom";
+import { MemberQualifications } from "../components/MemberQualifications";
 import { FieldNav } from "../components/FieldNav";
 import { fieldTeamsService } from "../services/fieldTeamsService";
 import { MEMBER_STATUS_LABELS } from "../../types";
-import {
-  DISPATCH_STATUS_LABELS,
-  formatDuration,
-} from "../status";
+import { DISPATCH_STATUS_LABELS, formatDuration } from "../status";
 import styles from "../styles/fieldTeams.module.css";
 
 export function MemberDetailPage() {
@@ -67,9 +65,7 @@ export function MemberDetailPage() {
   if (member.loading) return <Loading label="Carregando membro…" />;
   if (member.error || !member.data)
     return (
-      <ErrorState
-        error={member.error ?? new Error("Membro não encontrado.")}
-      />
+      <ErrorState error={member.error ?? new Error("Membro não encontrado.")} />
     );
   const data = member.data;
   return (
@@ -88,6 +84,7 @@ export function MemberDetailPage() {
         </LinkButton>
       </header>
       {error && <ErrorState error={error} />}
+      <MemberQualifications member={data} onSaved={member.reload} />
       <div className={styles.metrics}>
         <Card>
           <span>Disponibilidade base</span>
