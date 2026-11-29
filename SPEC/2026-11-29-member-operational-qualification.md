@@ -2,7 +2,7 @@
 
 ## Status
 
-`approved`
+`implemented`
 
 ## Objetivo
 
@@ -44,3 +44,9 @@ Requisitos de habilitação são selecionados na própria alocação. Rotas, tar
 - Testes de serviço no plugin para a validação definitiva, ausência de efeitos no bloqueio e preservação da alocação sem requisitos. A aplicação da migration e a integração com banco real dependem de banco de teste disponível.
 - Validação do fluxo de detalhe de integrante e formulário de alocação. A execução E2E depende do ambiente de teste com aplicação e banco inicializados.
 - Executar as verificações de SPEC, fronteiras, tipos, lint, testes e build e registrar as pendências reais de infraestrutura.
+
+## Evidência da implementação
+
+- Implementação e testes no commit `2f89b0d`.
+- Fronteiras, tipos, lint e build validados. A suíte automatizada passou com 842 testes.
+- Schema validado e migration aplicada ao PostgreSQL local de teste. O fluxo E2E passou no Microsoft Edge com API e banco reais, cobrindo cadastro e renovação, pré-checagem visual e bloqueio e revalidação na API.
