@@ -2,7 +2,7 @@
 
 ## Status
 
-`approved`
+`implemented`
 
 ## Objetivo
 
@@ -244,6 +244,14 @@ A Central de Comando deve oferecer um link visível para a nova página.
 - Testes de contrato para os tipos compartilhados e ordenação determinística.
 - `npm run check:boundaries`, `npm run typecheck`, `npm run lint`, `npm test` e `npm run build`.
 - A execução E2E depende de aplicação e banco inicializados; registrar a pendência real se o ambiente não estiver disponível.
+
+## Evidência da implementação
+
+- Implementação e testes no commit `470ead7`.
+- `npm run check:boundaries` passou com 38 workspaces sem imports internos cruzados.
+- `npm run typecheck`, `npm run lint` e `npm run build` passaram.
+- `npm test` passou com 81 arquivos e 854 testes, incluindo 9 testes do serviço de impacto e 3 testes do contrato compartilhado.
+- E2E não executado: a API em `http://127.0.0.1:3001` não estava disponível no ambiente local. Pendência de execução com aplicação e banco inicializados.
 
 ## Fora de escopo
 
