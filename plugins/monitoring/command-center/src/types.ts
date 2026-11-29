@@ -7,6 +7,13 @@ import type {
   OperationalZoneSituation,
 } from "@eops/shared/command-center";
 
+export { IMPACT_ENTITY_LABELS, IMPACT_RELATION_LABELS, IMPACT_RELATION_ORDER } from "@eops/shared/command-center";
+export type {
+  ImpactEntityType, ImpactRelationOrigin, ImpactRelation, ImpactEntityRef,
+  ImpactRoute, ImpactTask, ImpactOperation, ImpactSection, ImpactAnalysis,
+  ImpactCatalogItem, ImpactCatalogSection, ImpactCatalog,
+} from "@eops/shared/command-center";
+
 export type OperationalScopeInput = {
   electionId?: string;
   electoralZoneId?: string;

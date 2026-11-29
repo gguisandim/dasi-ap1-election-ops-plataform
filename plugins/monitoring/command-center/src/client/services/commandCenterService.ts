@@ -2,6 +2,9 @@ import { apiClient } from "@eops/api-client";
 import type {
   AttentionResponse,
   ContinuitySection,
+  ImpactAnalysis,
+  ImpactCatalog,
+  ImpactEntityType,
   LogisticsSection,
   OperationalScopeInput,
   OperationalSummary,
@@ -36,6 +39,14 @@ export const commandCenterService = {
     apiClient.get<LogisticsSection>("/command-center/logistics", { query: scope }),
   continuity: (scope: OperationalScopeInput = {}) =>
     apiClient.get<ContinuitySection>("/command-center/continuity", { query: scope }),
+  impactCatalog: (scope: Pick<OperationalScopeInput, "electionId"> = {}) =>
+    apiClient.get<ImpactCatalog>("/command-center/impact/catalog", { query: scope }),
+  impactAnalysis: (input: {
+    entityType: ImpactEntityType;
+    entityId: string;
+    electionId?: string;
+  }) =>
+    apiClient.get<ImpactAnalysis>("/command-center/impact", { query: input }),
 
   views: () => apiClient.get<SavedView[]>("/command-center/views"),
   createView: (input: SavedViewInput) =>

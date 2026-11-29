@@ -1,8 +1,10 @@
 import { CommandCenterLayoutMode } from "@prisma/client";
+import type { ImpactEntityType } from "@eops/shared/command-center";
 import { Type } from "class-transformer";
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -15,6 +17,15 @@ import {
 export class SummaryQueryDto {
   @IsString() @IsOptional() electionId?: string;
   @IsString() @IsOptional() electoralZoneId?: string;
+}
+
+export class ImpactCatalogQueryDto {
+  @IsString() @IsOptional() electionId?: string;
+}
+
+export class ImpactQueryDto extends ImpactCatalogQueryDto {
+  @IsIn(["POLLING_PLACE", "VEHICLE", "FIELD_TEAM", "ASSET"]) entityType!: ImpactEntityType;
+  @IsString() entityId!: string;
 }
 
 export class SnapshotQueryDto extends SummaryQueryDto {
