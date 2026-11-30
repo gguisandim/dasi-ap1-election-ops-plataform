@@ -247,7 +247,7 @@ A Central de Comando deve oferecer um link visível para a nova página.
 
 ## Evidência da implementação
 
-- Implementação e testes no commit `470ead7`.
+- Implementação e testes no commit `4723e43`.
 - `npm run check:boundaries` passou com 38 workspaces sem imports internos cruzados.
 - `npm run typecheck`, `npm run lint` e `npm run build` passaram.
 - `npm test` passou com 81 arquivos e 854 testes, incluindo 9 testes do serviço de impacto e 3 testes do contrato compartilhado.

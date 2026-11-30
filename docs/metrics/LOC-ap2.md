@@ -1,5 +1,58 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-29 — análise de impacto de indisponibilidades
+
+O comando oficial foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `823c7d43c7ecedeeac5dcfc2eeb5416c823a2729`. O recorte tem **14.423 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **14.403**. A meta de 100.000 linhas no recorte permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=28.16 s (29.1 files/s, 3803.0 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          624           4447           2029          73428
+ modified                       61              0              1            126
+ added                          62            666             69          12966
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           3             53              0            556
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             47              4            417
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           3             95             83            309
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          687           5544           2543          83283
+ modified                       64              0              1            214
+ added                          69            881            172          14423
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medições de 2026-11-29 para o relatório desde 27 de novembro
 
 cloc **2.12**, destino fixo `bddde29c292e766846b43b5ccb1709f2af324a45`, duas execuções com exit code 0. O recorte por data é auxiliar e não substitui a métrica oficial da atividade. [Relatório de SPECs](SPECs-e-LOC-desde-2026-11-27.md).

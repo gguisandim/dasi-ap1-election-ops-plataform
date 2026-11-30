@@ -13,6 +13,7 @@ Plataforma acadêmica modular para gestão, acompanhamento e simulação de oper
 - **Ferramentas de IA registradas:** ChatGPT (GPT-5.6 Sol, quando explicitamente identificado) e Codex (modelo registrado somente quando a ferramenta/registro o expôs). Não inferimos modelos/tokens ausentes.
 - **Sessão de 2026-11-25:** Codex com `openai/gpt-6.1-sol` (orquestração, testes e documentação) e `openai/gpt-6-astra`, esforço `low` (implementação), confirmados nos metadados locais da execução.
 - **Sessão de 2026-11-29:** Codex com `openai/gpt-6-astra`, esforço `low`, para implementação. O identificador do modelo usado em orquestração, testes e commits não foi exposto.
+- **Sessão de 2026-11-29 — análise de impacto:** `opencode/deepseek-v4.1-flash-free` na SPEC, implementação, testes e validação. O implementador designado `openai/gpt-6-astra` ficou indisponível por limite de uso da assinatura.
 - **Histórico:** execute `powershell -ExecutionPolicy Bypass -File scripts/exportar-historico-git.ps1` para gerar um snapshot literal do Git.
 
 ### Comando oficial de LOC da atividade
@@ -30,7 +31,7 @@ cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
 
 Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
 
-A medição oficial de 2026-11-29 com cloc 2.12 foi reconfirmada no destino `bddde29c292e766846b43b5ccb1709f2af324a45`, após a conclusão de administração e gestão de trabalho. O recorte tem **13.708 linhas adicionadas, 216 modificadas e 20 removidas**, com acréscimo líquido de **13.688**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
+A medição oficial de 2026-11-29 com cloc 2.12 usou o destino `823c7d43c7ecedeeac5dcfc2eeb5416c823a2729`. O recorte tem **14.423 linhas adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **14.403**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
 
 No recorte auxiliar incorporado desde **27/11/2026**, a comparação `bd29ba0` → `bddde29` contou **3.175 linhas adicionadas, 149 modificadas e 31 removidas**, com acréscimo líquido de **3.144**. O [relatório de SPECs e linhas desde 27/11](docs/metrics/SPECs-e-LOC-desde-2026-11-27.md) distingue entregas concluídas, implementação parcial e propostas pendentes, incluindo trabalho incorporado por merge.
 
