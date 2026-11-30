@@ -1275,6 +1275,50 @@ export interface DomainEventMap {
     minimumQuantity: number;
   };
 
+  "urna_integrity.session_scheduled": {
+    sessionId: string;
+    code: string;
+    electionId: string;
+    electoralZoneId: string;
+    pollingSectionId: string;
+    urnaSerialNumber: string;
+    modality: string;
+    actorId?: string;
+  };
+  "urna_integrity.preparation_started": {
+    sessionId: string;
+    urnaSerialNumber: string;
+    zeresimaVerified: boolean;
+    actorId?: string;
+  };
+  "urna_integrity.hash_verified": {
+    sessionId: string;
+    softwareComponent: string;
+    status: "MATCH" | "MISMATCH";
+    computedHash: string;
+    actorId?: string;
+  };
+  "urna_integrity.batch_typed": {
+    sessionId: string;
+    batchNumber: number;
+    totalBallots: number;
+    typedBy: string;
+  };
+  "urna_integrity.reconciled": {
+    sessionId: string;
+    discrepancyCount: number;
+    totalExpectedVotes: number;
+    totalComputedVotes: number;
+    actorId?: string;
+  };
+  "urna_integrity.concluded": {
+    sessionId: string;
+    status: "CONCLUDED" | "INVALIDATED";
+    discrepancyCount: number;
+    auditorName: string;
+    actorId?: string;
+  };
+
   "postmortem.created": {
     entityId: string;
     actorId: string;
@@ -1908,6 +1952,7 @@ export function requiredPermissionForEvent(
   if (name.startsWith("report_view.")) return "reports.read";
   if (name.startsWith("resource_request.")) return "resource-requests.read";
   if (name.startsWith("contingency.")) return "contingency.read";
+  if (name.startsWith("urna_integrity.")) return "urna-integrity.read";
   if (name.startsWith("postmortem.")) return "postmortems.read";
   if (name.startsWith("external_api.")) return "external-api.read";
   if (name.startsWith("urna_integrity.")) return "urna-integrity.read";

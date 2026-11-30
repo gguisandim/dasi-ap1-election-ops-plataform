@@ -43,6 +43,7 @@
     "@eops/plugin-shifts": "0.1.0",
     "@eops/plugin-tasks": "0.1.0",
     "@eops/plugin-transmission": "0.1.0",
+    "@eops/plugin-urna-integrity": "0.1.0",
     "@eops/security": "0.1.0",
     "@nestjs/common": "12.1.2",
     "@nestjs/core": "12.1.2",

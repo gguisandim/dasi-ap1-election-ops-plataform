@@ -43,6 +43,7 @@
     "@eops/plugin-shifts": "0.1.0",
     "@eops/plugin-tasks": "0.1.0",
     "@eops/plugin-transmission": "0.1.0",
+    "@eops/plugin-urna-integrity": "0.1.0",
     "@eops/shared": "0.1.0",
     "@eops/ui": "0.1.0",
     "@vitejs/plugin-react": "6.1.1",

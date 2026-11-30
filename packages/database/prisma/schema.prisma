@@ -82,25 +82,6 @@ enum ExternalSyncStatus {
   SKIPPED
 }
 
-enum UrnaIntegrityMode {
-  PARALLEL_VOTING
-  SECTION_BIOMETRIC
-}
-enum UrnaIntegrityStatus {
-  SCHEDULED
-  PREPARATION
-  VOTING
-  RECONCILING
-  CONCLUDED
-  INVALIDATED
-}
-enum UrnaIntegrityFindingKind {
-  HASH_MISMATCH
-  VOTE_DIVERGENCE
-  PROCEDURAL
-  NOTE
-}
-
 enum IncidentEventType {
   INCIDENT_CREATED
   UPDATED
@@ -4486,64 +4467,136 @@ model SyncLog {
   @@index([source, startedAt])
 }
 
-model UrnaIntegrityAudit {
-  id String @id @default(cuid())
-  electionId String
-  electoralZoneId String
-  pollingSectionId String?
-  assetId String?
-  urnSerialNumber String
-  mode UrnaIntegrityMode
-  status UrnaIntegrityStatus @default(SCHEDULED)
-  operatorId String
-  auditorId String
-  preparationConfirmedAt DateTime?
-  reconciliationAt DateTime?
-  concludedAt DateTime?
-  conclusionJustification String?
-  operatorSignature String?
-  auditorSignature String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  batches UrnaMockBallotBatch[]
-  hashes UrnaHashVerification[]
-  findings UrnaIntegrityFinding[]
-  @@index([electionId,electoralZoneId,status])
-  @@index([urnSerialNumber,status])
+// ---------------------------------------------------------------------------
+// Auditoria de Integridade e Votação Paralela das Urnas
+// ---------------------------------------------------------------------------
+
+enum UrnaIntegrityModality {
+  PARALLEL_VOTING
+  SECTION_BIOMETRIC
 }
-model UrnaMockBallotBatch {
-  id String @id @default(cuid())
-  auditId String
-  label String
-  expectedVotes Json
-  computedVotes Json?
-  createdById String
-  createdAt DateTime @default(now())
-  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
-  @@index([auditId])
+
+enum UrnaIntegrityStatus {
+  SCHEDULED
+  PREPARATION
+  VOTING
+  RECONCILING
+  CONCLUDED
+  INVALIDATED
 }
+
+enum UrnaHashVerificationStatus {
+  MATCH
+  MISMATCH
+}
+
+enum UrnaFindingSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model UrnaSealingDigest {
+  id              String   @id @default(cuid())
+  packageVersion  String
+  softwareName    String
+  expectedHash    String
+  ceremonyDate    DateTime
+  sealedBy        String
+  certificateInfo String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  verifications   UrnaHashVerification[]
+
+  @@unique([packageVersion, softwareName])
+}
+
+model UrnaIntegritySession {
+  id                    String                @id @default(cuid())
+  code                  String                @unique
+  electionId            String
+  electoralZoneId       String
+  pollingSectionId      String
+  urnaSerialNumber      String
+  modality              UrnaIntegrityModality @default(PARALLEL_VOTING)
+  status                UrnaIntegrityStatus   @default(SCHEDULED)
+  scheduledDate         DateTime
+  zeresimaVerified      Boolean               @default(false)
+  operatorName          String
+  auditorName           String
+  auditorEntity         String?
+  startedAt             DateTime?
+  concludedAt           DateTime?
+  totalExpectedVotes    Int                   @default(0)
+  totalComputedVotes    Int                   @default(0)
+  discrepancyCount      Int                   @default(0)
+  reconciliationSummary Json?
+  concludingRemarks     String?
+  createdById           String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  ballotBatches         MockBallotBatch[]
+  hashVerifications     UrnaHashVerification[]
+  findings              UrnaIntegrityFinding[]
+
+  @@index([electionId, electoralZoneId])
+  @@index([status, scheduledDate])
+  @@index([urnaSerialNumber])
+}
+
+model MockBallotBatch {
+  id              String               @id @default(cuid())
+  sessionId       String
+  batchNumber     Int
+  originParty     String?
+  totalBallots    Int                  @default(0)
+  votesByOption   Json
+  isTyped         Boolean              @default(false)
+  typedAt         DateTime?
+  typedBy         String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  session         UrnaIntegritySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, batchNumber])
+  @@index([sessionId])
+}
+
 model UrnaHashVerification {
-  id String @id @default(cuid())
-  auditId String
-  packageName String
-  officialDigest String
-  observedDigest String
-  matched Boolean
-  verifiedById String
-  verifiedAt DateTime @default(now())
-  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
-  @@index([auditId,matched])
+  id                 String                     @id @default(cuid())
+  sessionId          String
+  digestId           String?
+  softwareComponent  String
+  computedHash       String
+  expectedHash       String
+  status             UrnaHashVerificationStatus
+  verifiedAt         DateTime                   @default(now())
+  verifiedBy         String
+  notes              String?
+
+  session            UrnaIntegritySession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sealingDigest      UrnaSealingDigest?         @relation(fields: [digestId], references: [id])
+
+  @@index([sessionId])
+  @@index([digestId])
 }
+
 model UrnaIntegrityFinding {
-  id String @id @default(cuid())
-  auditId String
-  kind UrnaIntegrityFindingKind
-  voteKey String?
-  expectedCount Int?
-  observedCount Int?
+  id          String              @id @default(cuid())
+  sessionId   String
+  severity    UrnaFindingSeverity @default(INFO)
+  title       String
   description String
-  createdById String
-  createdAt DateTime @default(now())
-  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
-  @@index([auditId,kind])
+  loggedAt    DateTime            @default(now())
+  loggedBy    String
+  resolved    Boolean             @default(false)
+  resolution  String?
+
+  session     UrnaIntegritySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, severity])
 }
+

@@ -78,6 +78,11 @@ export const PERMISSIONS = {
     decide: "poll-workers.decide",
     attendance: "poll-workers.attendance",
   },
+  urnaIntegrity: {
+    read: "urna-integrity.read",
+    manage: "urna-integrity.manage",
+    audit: "urna-integrity.audit",
+  },
   postmortems: {
     read: "postmortems.read",
     manage: "postmortems.manage",
@@ -196,6 +201,10 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.pollWorkers.manage,
   PERMISSIONS.pollWorkers.decide,
   PERMISSIONS.pollWorkers.attendance,
+
+  PERMISSIONS.urnaIntegrity.read,
+  PERMISSIONS.urnaIntegrity.manage,
+  PERMISSIONS.urnaIntegrity.audit,
 
   PERMISSIONS.postmortems.read,
   PERMISSIONS.postmortems.manage,

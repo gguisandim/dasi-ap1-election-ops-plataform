@@ -1,4 +1,141 @@
-import { Body, Controller, Get, Param, Post, Req } from "@nestjs/common";
-import { PERMISSIONS, Permissions, type AuthenticatedRequest } from "@eops/security";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  CurrentUser,
+  Permissions,
+  PermissionsGuard,
+} from "@eops/security";
+import type { AuthenticatedUser } from "@eops/security";
+import {
+  ConcludeSessionDto,
+  CreateMockBallotBatchDto,
+  CreateSealingDigestDto,
+  CreateUrnaSessionDto,
+  ReconcileVotesDto,
+  TypeMockBallotBatchDto,
+  UpdateUrnaSessionDto,
+  VerifyHashDto,
+} from "./dto/urna-integrity.dto";
 import { UrnaIntegrityService } from "./urna-integrity.service";
-@Permissions(PERMISSIONS.urnaIntegrity.read) @Controller("urna-integrity") export class UrnaIntegrityController {constructor(private readonly service:UrnaIntegrityService){} @Get("dashboard") dashboard(){return this.service.dashboard()} @Get("sessions") list(){return this.service.list()} @Get("sessions/:id") detail(@Param("id")id:string){return this.service.detail(id)} @Permissions(PERMISSIONS.urnaIntegrity.create) @Post("sessions") create(@Body()dto:any,@Req()r:AuthenticatedRequest){return this.service.create(dto,r.user.id)} @Permissions(PERMISSIONS.urnaIntegrity.audit) @Post("sessions/:id/verify-hash") verify(@Param("id")id:string,@Body()dto:any,@Req()r:AuthenticatedRequest){return this.service.verifyHash(id,dto,r.user.id)} @Permissions(PERMISSIONS.urnaIntegrity.manage) @Post("sessions/:id/batches") batch(@Param("id")id:string,@Body()dto:any,@Req()r:AuthenticatedRequest){return this.service.batch(id,dto.label,dto.expectedVotes,r.user.id)} @Permissions(PERMISSIONS.urnaIntegrity.audit) @Post("sessions/:id/reconcile") reconcile(@Param("id")id:string,@Body()dto:any,@Req()r:AuthenticatedRequest){return this.service.reconcile(id,dto.computedVotes,r.user.id)} @Permissions(PERMISSIONS.urnaIntegrity.audit) @Post("sessions/:id/conclude") conclude(@Param("id")id:string,@Body()dto:any,@Req()r:AuthenticatedRequest){return this.service.conclude(id,dto,r.user.id)} }
+
+@Controller("urna-integrity")
+@UseGuards(PermissionsGuard)
+export class UrnaIntegrityController {
+  constructor(private readonly service: UrnaIntegrityService) {}
+
+  @Get("dashboard")
+  @Permissions("urna-integrity.read")
+  async getDashboard(@Query("electionId") electionId?: string) {
+    return this.service.getDashboard(electionId);
+  }
+
+  @Get("sessions")
+  @Permissions("urna-integrity.read")
+  async listSessions(
+    @Query("electionId") electionId?: string,
+    @Query("electoralZoneId") electoralZoneId?: string,
+    @Query("status") status?: string,
+    @Query("modality") modality?: string,
+  ) {
+    return this.service.listSessions({
+      electionId,
+      electoralZoneId,
+      status,
+      modality,
+    });
+  }
+
+  @Post("sessions")
+  @Permissions("urna-integrity.manage")
+  async createSession(
+    @Body() dto: CreateUrnaSessionDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.service.createSession(dto, user?.id);
+  }
+
+  @Get("sessions/:id")
+  @Permissions("urna-integrity.read")
+  async getSessionById(@Param("id") id: string) {
+    return this.service.getSessionById(id);
+  }
+
+  @Patch("sessions/:id")
+  @Permissions("urna-integrity.manage")
+  async updateSession(
+    @Param("id") id: string,
+    @Body() dto: UpdateUrnaSessionDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.service.updateSession(id, dto, user?.id);
+  }
+
+  @Post("sessions/:id/batches")
+  @Permissions("urna-integrity.manage")
+  async addBallotBatch(
+    @Param("id") id: string,
+    @Body() dto: CreateMockBallotBatchDto,
+  ) {
+    return this.service.addBallotBatch(id, dto);
+  }
+
+  @Post("sessions/:id/batches/:batchId/type")
+  @Permissions("urna-integrity.manage")
+  async typeBallotBatch(
+    @Param("id") id: string,
+    @Param("batchId") batchId: string,
+    @Body() dto: TypeMockBallotBatchDto,
+  ) {
+    return this.service.typeBallotBatch(id, batchId, dto);
+  }
+
+  @Post("sessions/:id/verify-hash")
+  @Permissions("urna-integrity.audit")
+  async verifyHash(
+    @Param("id") id: string,
+    @Body() dto: VerifyHashDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.service.verifyHash(id, dto, user?.id);
+  }
+
+  @Post("sessions/:id/reconcile")
+  @Permissions("urna-integrity.audit")
+  async reconcileVotes(
+    @Param("id") id: string,
+    @Body() dto: ReconcileVotesDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.service.reconcileVotes(id, dto, user?.id);
+  }
+
+  @Post("sessions/:id/conclude")
+  @Permissions("urna-integrity.audit")
+  async concludeSession(
+    @Param("id") id: string,
+    @Body() dto: ConcludeSessionDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.service.concludeSession(id, dto, user?.id);
+  }
+
+  @Get("sealing-digests")
+  @Permissions("urna-integrity.read")
+  async listSealingDigests() {
+    return this.service.listSealingDigests();
+  }
+
+  @Post("sealing-digests")
+  @Permissions("urna-integrity.audit")
+  async createSealingDigest(@Body() dto: CreateSealingDigestDto) {
+    return this.service.createSealingDigest(dto);
+  }
+}
