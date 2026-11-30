@@ -1,7 +1,7 @@
 # Painel de Análise Operacional e KPIs
 
 **Data:** 2026-11-29  
-**Status:** approved  
+**Status:** `implemented`  
 **SPEC Gate:** `UPDATE_SPEC`  
 **Plugin:** `plugins/analytics/analytics-dashboard`  
 **Package:** `@eops/plugin-analytics-dashboard`  
