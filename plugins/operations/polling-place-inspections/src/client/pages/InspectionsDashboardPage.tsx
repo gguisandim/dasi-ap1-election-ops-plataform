@@ -1,11 +1,28 @@
-import { Badge, Card, ErrorState, Loading, useAsync } from "@eops/ui";
+import { Badge, Card, ErrorState, Loading, Select, useAsync } from "@eops/ui";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { InspectionsNav } from "../components/InspectionsNav";
 import { pollingPlaceInspectionsService as service } from "../services/pollingPlaceInspectionsService";
-import { STATUS } from "../labels";
+import { DIMENSION, STATUS } from "../labels";
 import styles from "../styles/inspections.module.css";
 export function InspectionsDashboardPage() {
-  const state = useAsync(() => service.dashboard(), []);
+  const references = useAsync(service.references, []);
+  const [electionId, setElectionId] = useState("");
+  const [electoralZoneId, setElectoralZoneId] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
+  const zones =
+    references.data?.zones.filter(
+      (zone) => !electionId || zone.electionId === electionId,
+    ) ?? [];
+  const state = useAsync(
+    () =>
+      service.dashboard({
+        electionId: electionId || undefined,
+        electoralZoneId: electoralZoneId || undefined,
+        assigneeId: assigneeId || undefined,
+      }),
+    [electionId, electoralZoneId, assigneeId],
+  );
   return (
     <section className={styles.page}>
       <InspectionsNav />
@@ -22,6 +39,59 @@ export function InspectionsDashboardPage() {
           Nova vistoria
         </Link>
       </header>
+      <Card>
+        {references.loading && <Loading />}
+        {references.error && (
+          <ErrorState error={references.error} onRetry={references.reload} />
+        )}
+        <div className={styles.filters}>
+          <label>
+            Pleito
+            <Select
+              value={electionId}
+              onChange={(event) => {
+                setElectionId(event.target.value);
+                setElectoralZoneId("");
+              }}
+            >
+              <option value="">Todos</option>
+              {references.data?.elections.map((election) => (
+                <option key={election.id} value={election.id}>
+                  {election.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            Zona
+            <Select
+              value={electoralZoneId}
+              onChange={(event) => setElectoralZoneId(event.target.value)}
+            >
+              <option value="">Todas</option>
+              {zones.map((zone) => (
+                <option key={zone.id} value={zone.id}>
+                  Zona {zone.number} · {zone.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            Responsável
+            <Select
+              value={assigneeId}
+              onChange={(event) => setAssigneeId(event.target.value)}
+            >
+              <option value="">Todos</option>
+              {references.data?.users.map((user) => (
+                <option key={user.id} value={user.id}>
+                  {user.name} · {user.email}
+                </option>
+              ))}
+            </Select>
+          </label>
+        </div>
+      </Card>
       {state.loading && <Loading />}
       {state.error && (
         <ErrorState error={state.error} onRetry={state.reload} />
@@ -38,6 +108,7 @@ export function InspectionsDashboardPage() {
               ["Inaptas", state.data.unfit],
               ["Impedimentos", state.data.openBlocking],
               ["Progresso médio", `${state.data.averageProgress}%`],
+              ["Vistorias aprovadas (%)", `${state.data.coverage}%`],
             ].map(([label, value]) => (
               <Card key={label}>
                 <span>{label}</span>
@@ -45,6 +116,20 @@ export function InspectionsDashboardPage() {
               </Card>
             ))}
           </div>
+          <Card>
+            <h2>Dimensões críticas</h2>
+            <p>Vistorias com achados abertos por dimensão.</p>
+            <dl className={styles.metrics}>
+              {Object.entries(state.data.criticalDimensions).map(
+                ([dimension, count]) => (
+                  <div key={dimension}>
+                    <dt>{DIMENSION[dimension as keyof typeof DIMENSION]}</dt>
+                    <dd>{count}</dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </Card>
           <Card>
             <h2>Exigem atenção</h2>
             {state.data.attention.length ? (

@@ -6,6 +6,40 @@ import { PollingPlaceInspectionsService } from "./polling-place-inspections.serv
 const updatedAt=new Date("2026-11-17T12:00:00.000Z"); const concurrency={expectedUpdatedAt:updatedAt.toISOString()};
 function inspection(overrides:Record<string,unknown>={}){return{id:"inspection-1",electionId:"election-1",pollingPlaceId:"place-1",status:Status.IN_PROGRESS,fitness:Fitness.NOT_ASSESSED,updatedAt,lastExecutorId:"executor-1",responses:[],findings:[],assignees:[],evidenceLinks:[],...overrides};}
 function setup(current=inspection()){const prisma={pollingPlaceInspection:{findUnique:vi.fn().mockResolvedValue(current),findMany:vi.fn().mockResolvedValue([]),update:vi.fn().mockImplementation(({data})=>Promise.resolve({...current,...data}))},pollingPlaceInspectionResponse:{findFirst:vi.fn(),update:vi.fn()},pollingPlaceInspectionFinding:{findFirst:vi.fn(),create:vi.fn(),update:vi.fn(),updateMany:vi.fn()},pollingPlaceInspectionReview:{create:vi.fn()},pollingPlaceInspectionHistory:{create:vi.fn(),findMany:vi.fn()},pollingPlaceInspectionEvidenceLink:{upsert:vi.fn(),updateMany:vi.fn()},$transaction:vi.fn().mockImplementation(async(value)=>Array.isArray(value)?Promise.all(value):value(prisma))};const bus={emit:vi.fn()};return{prisma,bus,service:new PollingPlaceInspectionsService(prisma as unknown as PrismaService,bus as never)};}
+
+describe("contrato do dashboard de vistorias", () => {
+  it("preserva a rodada persistida na leitura e no alias público", async () => {
+    const row = inspection({ roundNumber: 3 });
+    const { service, prisma } = setup(row);
+    prisma.pollingPlaceInspection.findMany.mockResolvedValue([row]);
+    await expect(service.get("inspection-1")).resolves.toMatchObject({ roundNumber: 3, round: 3 });
+    await expect(service.list({})).resolves.toEqual([expect.objectContaining({ roundNumber: 3, round: 3 })]);
+  });
+  it("retorna listas e indicadores vazios compatíveis com a interface", async () => {
+    const { service } = setup();
+    const result = await service.dashboard({});
+    expect(result).toMatchObject({ total: 0, scheduled: 0, inProgress: 0, submitted: 0, approved: 0, unfit: 0, openBlocking: 0, averageProgress: 0, coverage: 0, attention: [] });
+    expect(result.byStatus).toEqual(Object.fromEntries(Object.values(Status).map((status) => [status, 0])));
+    expect(result.criticalDimensions).toEqual(Object.fromEntries(Object.values(Dimension).map((dimension) => [dimension, 0])));
+  });
+
+  it("deriva contagens, progresso, aprovação e atenção de registros reais do escopo", async () => {
+    const { service, prisma } = setup();
+    const rows = [
+      inspection({ id: "scheduled", status: Status.SCHEDULED, responses: [{ answer: Answer.COMPLIANT }, { answer: Answer.NOT_VERIFIED }], findings: [{ blocking: true, status: FindingStatus.OPEN, dimension: Dimension.ACCESS }] }),
+      inspection({ id: "running", status: Status.IN_PROGRESS, responses: [{ answer: Answer.COMPLIANT }] }),
+      inspection({ id: "submitted", status: Status.SUBMITTED, responses: [{ answer: Answer.NOT_VERIFIED }], findings: [{ blocking: false, status: FindingStatus.OPEN, dimension: Dimension.ENERGY }] }),
+      inspection({ id: "approved", status: Status.APPROVED, fitness: Fitness.FIT, responses: [{ answer: Answer.COMPLIANT }] }),
+      inspection({ id: "unfit", status: Status.DRAFT, fitness: Fitness.UNFIT, responses: [{ answer: Answer.COMPLIANT }, { answer: Answer.NOT_VERIFIED }, { answer: Answer.NOT_VERIFIED }, { answer: Answer.NOT_VERIFIED }] }),
+    ];
+    prisma.pollingPlaceInspection.findMany.mockResolvedValue(rows);
+    const result = await service.dashboard({ electionId: "election-1", electoralZoneId: "zone-1", assigneeId: "inspector-1" });
+    expect(result).toMatchObject({ total: 5, scheduled: 1, inProgress: 1, submitted: 1, approved: 1, unfit: 1, openBlocking: 1, averageProgress: 55, coverage: 20 });
+    expect(result.attention.map(({ id }) => id)).toEqual(["scheduled", "unfit"]);
+    expect(result.criticalDimensions).toMatchObject({ ACCESS: 1, ENERGY: 1, CONNECTIVITY: 0, SIGNAGE: 0, INFRASTRUCTURE: 0 });
+    expect(prisma.pollingPlaceInspection.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ electionId: "election-1", electoralZoneId: "zone-1", assignees: { some: { userId: "inspector-1", active: true } } }) }));
+  });
+});
 describe("regras derivadas e concorrência",()=>{
 it("calcula progresso, impeditivos e dimensões críticas",async()=>{const row=inspection({responses:[{answer:Answer.COMPLIANT},{answer:Answer.NOT_APPLICABLE},{answer:Answer.NOT_VERIFIED}],findings:[{blocking:true,status:FindingStatus.OPEN,dimension:Dimension.ACCESS},{blocking:false,status:FindingStatus.IN_TREATMENT,dimension:Dimension.ENERGY},{blocking:true,status:FindingStatus.RESOLVED,dimension:Dimension.SIGNAGE}]});const{prisma,service}=setup();prisma.pollingPlaceInspection.findMany.mockResolvedValue([row]);await expect(service.list({})).resolves.toEqual([expect.objectContaining({progress:67,openBlockingFindings:1,criticalDimensions:[Dimension.ACCESS,Dimension.ENERGY]})]);});
 it("recusa versão obsoleta",async()=>{const{service,prisma}=setup();await expect(service.update("inspection-1",{expectedUpdatedAt:"2026-11-17T11:59:59.000Z"},"actor-1")).rejects.toBeInstanceOf(ConflictException);expect(prisma.pollingPlaceInspection.update).not.toHaveBeenCalled();});});

@@ -186,13 +186,16 @@ function FindingForm({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Título"
+        aria-label="Título"
       />
       <Input
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="Descrição"
+        aria-label="Descrição"
       />
       <Select
+        aria-label="Dimensão do achado"
         value={dimension}
         onChange={(e) => setDimension(e.target.value as InspectionDimension)}
       >
@@ -203,6 +206,7 @@ function FindingForm({
         ))}
       </Select>
       <Select
+        aria-label="Severidade"
         value={severity}
         onChange={(e) => setSeverity(e.target.value as InspectionSeverity)}
       >
@@ -211,6 +215,7 @@ function FindingForm({
         ))}
       </Select>
       <Select
+        aria-label="Resposta associada"
         value={responseId}
         onChange={(e) => setResponseId(e.target.value)}
       >
@@ -234,6 +239,7 @@ function FindingForm({
           value={blockingReason}
           onChange={(e) => setBlockingReason(e.target.value)}
           placeholder="Motivo do impedimento"
+          aria-label="Motivo do impedimento"
         />
       )}
       <Button
@@ -277,6 +283,7 @@ function FindingDecisions({
           value={resolution}
           onChange={(e) => setResolution(e.target.value)}
           placeholder="Descrição da resolução"
+          aria-label="Descrição da resolução"
         />
         <Button
           disabled={!resolution.trim()}
@@ -290,6 +297,7 @@ function FindingDecisions({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Justificativa do aceite"
+          aria-label="Justificativa do aceite"
         />
         <Input
           aria-label="Validade do aceite"

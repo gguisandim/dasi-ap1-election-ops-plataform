@@ -236,3 +236,33 @@ test("persiste a vistoria e exige revisão segregada sem impeditivos abertos", a
     ]),
   );
 });
+
+test("rejeita resposta obsoleta e aceita somente uma escrita concorrente da mesma versão", async ({ request }) => {
+  const { electionId, zoneId, placeId } = await seed(request);
+  const executor = await currentUser(request, "admin");
+  const catalog = await apiGet<Array<{ id: string; code: string }>>(request, "admin", `${endpoint}/catalog`);
+  const template = catalog.find(({ code }) => code === "STANDARD_ACCESSIBILITY")!;
+  let inspection = await apiPost<Inspection>(request, "admin", endpoint, { electionId, electoralZoneId: zoneId, pollingPlaceId: placeId, templateId: template.id, inspectionType: `CONCURRENCY-${randomUUID()}` });
+  const path = `${endpoint}/${inspection.id}`;
+  inspection = await apiPost<Inspection>(request, "admin", `${path}/assignees`, { expectedUpdatedAt: inspection.updatedAt, userId: executor.id, role: "LEAD" });
+  inspection = await apiPost<Inspection>(request, "admin", `${path}/schedule`, { expectedUpdatedAt: inspection.updatedAt, plannedAt: new Date().toISOString() });
+  inspection = await apiPost<Inspection>(request, "admin", `${path}/start`, { expectedUpdatedAt: inspection.updatedAt });
+  const responseId = inspection.responses[0].id;
+  const responsePath = `${API_BASE}${path}/responses/${responseId}`;
+  const headers = { Authorization: `Bearer ${await tokenFor(request, "admin")}` };
+  const staleVersion = inspection.updatedAt;
+  inspection = await apiPut<Inspection>(request, "admin", `${path}/responses/${responseId}`, { expectedUpdatedAt: staleVersion, answer: "COMPLIANT" });
+  const stale = await request.put(responsePath, { headers, data: { expectedUpdatedAt: staleVersion, answer: "NOT_APPLICABLE", justification: "Justificativa de uma captura obsoleta" } });
+  expect(stale.status()).toBe(409);
+  expect(inspection.updatedAt).not.toBe(staleVersion);
+
+  const concurrentVersion = inspection.updatedAt;
+  const attempts = await Promise.all([
+    request.put(responsePath, { headers, data: { expectedUpdatedAt: concurrentVersion, answer: "NOT_APPLICABLE", justification: "Item não aplicável ao contexto avaliado" } }),
+    request.put(responsePath, { headers, data: { expectedUpdatedAt: concurrentVersion, answer: "NON_COMPLIANT", observation: "Não conformidade observada durante a vistoria" } }),
+  ]);
+  expect(attempts.map((result) => result.status()).sort()).toEqual([200, 409]);
+  const winner = await attempts.find((result) => result.status() === 200)!.json() as Inspection;
+  const persisted = await apiGet<Inspection>(request, "admin", path);
+  expect(persisted.responses.find(({ id }) => id === responseId)?.answer).toBe(winner.responses.find(({ id }) => id === responseId)?.answer);
+});

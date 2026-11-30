@@ -91,6 +91,7 @@ export class PollingPlaceInspectionsService {
   }
   private derived<
     T extends {
+      roundNumber: number;
       responses: { answer: Answer }[];
       findings: {
         blocking: boolean;
@@ -107,6 +108,7 @@ export class PollingPlaceInspectionsService {
     ).length;
     return {
       ...x,
+      round: x.roundNumber,
       progress: x.responses.length
         ? Math.round((answered / x.responses.length) * 100)
         : 0,
@@ -158,6 +160,16 @@ export class PollingPlaceInspectionsService {
     const rows = await this.list(q);
     return {
       total: rows.length,
+      scheduled: rows.filter((x) => x.status === Status.SCHEDULED).length,
+      inProgress: rows.filter((x) => x.status === Status.IN_PROGRESS).length,
+      submitted: rows.filter((x) => x.status === Status.SUBMITTED).length,
+      approved: rows.filter((x) => x.status === Status.APPROVED).length,
+      averageProgress: rows.length
+        ? Math.round(rows.reduce((sum, x) => sum + x.progress, 0) / rows.length)
+        : 0,
+      attention: rows.filter(
+        (x) => x.openBlockingFindings > 0 || x.fitness === Fitness.UNFIT,
+      ),
       coverage: rows.length
         ? Math.round(
             (rows.filter((x) => x.status === Status.APPROVED).length /
