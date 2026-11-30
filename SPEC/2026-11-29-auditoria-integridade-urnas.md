@@ -1,8 +1,8 @@
 # Auditoria de Integridade e Votação Paralela das Urnas Eletrônicas
 
 **Data:** 2026-11-29  
-**Status:** proposed  
-**SPEC Gate:** `NEW_SPEC`  
+**Status:** approved  
+**SPEC Gate:** `UPDATE_SPEC`  
 **Plugin:** `plugins/operations/urna-integrity`  
 **Package:** `@eops/plugin-urna-integrity`  
 **Rotas web:** `/urna-integrity`  
@@ -91,3 +91,14 @@ Rotas do cliente:
 5. Encerramento gera ata auditável com assinaturas digitais do operador e auditor.
 6. Permissões RBAC (`urna-integrity.read`, `urna-integrity.manage`, `urna-integrity.audit`) validadas no backend.
 7. Testes unitários cobrem serviços, reconciliação e RBAC; suite E2E cobre ciclo completo.
+
+## 8. Contratos de segurança e assinatura
+
+- O digest oficial e o digest observado usam SHA-512 hexadecimal de 128
+  caracteres; qualquer formato diferente é recusado antes da persistência.
+- A conclusão exige assinatura do operador e auditor distintos, armazenadas como
+  referências de assinatura (`operatorSignature`, `auditorSignature`), nunca
+  como segredo criptográfico privado.
+- A reconciliação preserva total esperado, total computado e divergências por
+  chave de voto. Uma divergência cria finding imutável e impede conclusão sem
+  justificativa técnica assinada.
