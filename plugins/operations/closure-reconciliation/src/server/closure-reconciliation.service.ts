@@ -463,7 +463,7 @@ export class ClosureReconciliationService {
         throw new BadRequestException("Zona não pertence ao pleito informado");
     }
 
-    const code = `ENC-${election.year}-${randomUUID()}`;
+    const code = `ENC-${election.year}-${Date.now()}`;
 
     let created;
     try {
