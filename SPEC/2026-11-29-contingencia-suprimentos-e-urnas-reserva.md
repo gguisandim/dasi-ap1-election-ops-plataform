@@ -2,7 +2,7 @@
 
 ## Status
 
-`approved`
+`implemented`
 
 ## SPEC Gate
 
@@ -316,3 +316,10 @@ Requisitos:
 - Código do chamado: `CT-<ano>-<sequência>`.
 - O fechamento libera as alocações ativas; a atualização do estado físico da urna permanece responsabilidade do inventário.
 - A mesma urna não pode ter duas alocações ativas: regra de serviço em transação e índice único parcial no PostgreSQL.
+
+## Evidência de implementação
+
+- SPEC aprovada incorporada em `3279917`. Implementação e testes registrados em `3db6350`.
+- `check:boundaries`, `typecheck`, `lint`, `build` e `db:validate` concluídos com sucesso. As 29 migrações e o seed foram aplicados em PostgreSQL 17 descartável.
+- `npm test` aprovou 860 testes. O teste de integração da contingência, opt-in na execução padrão, também passou em execução separada com PostgreSQL.
+- `npm run e2e` aprovou os 36 cenários, incluindo troca e restauração com ata, exclusividade da urna, saída de estoque insuficiente e navegação da fila ao cockpit.

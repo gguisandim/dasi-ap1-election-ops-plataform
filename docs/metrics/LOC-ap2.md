@@ -1,5 +1,58 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — contingência, suprimentos e urnas de reserva
+
+O comando oficial do README foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino foi `3db63509c9ebf9e375f8657b436571bb5b7b90f0`. O recorte tem **20.119 linhas de código adicionadas, 218 modificadas e 20 removidas**, com acréscimo líquido de **20.099**. A meta de 100.000 linhas no recorte permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=32.90 s (25.5 files/s, 3440.1 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          627           4473           2029          73424
+ modified                       58              0              1            130
+ added                          78            877            113          18228
+ removed                         0              5              0             20
+CSS
+ same                           27            366             48           3680
+ modified                        1              0              0              0
+ added                           4             81              0            672
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             66              4            585
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           4            123             99            459
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          691           5582           2543          83279
+ modified                       60              0              1            218
+ added                          87           1167            232          20119
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-29 — habilitação operacional
 
 O comando oficial foi executado fora do sandbox com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `2f89b0d82513a473abedec946105051ae89e3343`. O recorte tem **13.327 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **13.307**. A meta de 100.000 linhas no recorte permanece pendente.

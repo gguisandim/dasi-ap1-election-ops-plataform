@@ -13,6 +13,7 @@ Plataforma acadêmica modular para gestão, acompanhamento e simulação de oper
 - **Ferramentas de IA registradas:** ChatGPT (GPT-5.6 Sol, quando explicitamente identificado) e Codex (modelo registrado somente quando a ferramenta/registro o expôs). Não inferimos modelos/tokens ausentes.
 - **Sessão de 2026-11-25:** Codex com `openai/gpt-6.1-sol` (orquestração, testes e documentação) e `openai/gpt-6-astra`, esforço `low` (implementação), confirmados nos metadados locais da execução.
 - **Sessão de 2026-11-29:** Codex com `openai/gpt-6-astra`, esforço `low`, para implementação. O identificador do modelo usado em orquestração, testes e commits não foi exposto.
+- **Sessão de 2026-11-30:** Codex baseado em GPT-6 para orquestração, implementação e testes da contingência. O identificador do modelo da sessão interrompida no OpenCode não foi confirmado.
 - **Histórico:** execute `powershell -ExecutionPolicy Bypass -File scripts/exportar-historico-git.ps1` para gerar um snapshot literal do Git.
 
 ### Comando oficial de LOC da atividade
@@ -30,7 +31,15 @@ cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
 
 Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
 
-A medição oficial de 2026-11-29 com cloc 2.12 usou o destino `2f89b0d82513a473abedec946105051ae89e3343`. O recorte tem **13.327 linhas adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **13.307**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
+A medição oficial de 2026-11-30 com cloc 2.12 usou o destino `3db63509c9ebf9e375f8657b436571bb5b7b90f0`. O recorte tem **20.119 linhas adicionadas, 218 modificadas e 20 removidas**, com acréscimo líquido de **20.099**. A meta de 100.000 linhas no recorte permanece pendente. [Saída completa do cloc](docs/metrics/LOC-ap2.md)
+
+```text
+SUM:
+ same                          691           5582           2543          83279
+ modified                       60              0              1            218
+ added                          87           1167            232          20119
+ removed                         0              5              0             20
+```
 
 O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 94.290 linhas em 808 arquivos medido no checkout da entrega de vistoria em 2026-11-27.
 
