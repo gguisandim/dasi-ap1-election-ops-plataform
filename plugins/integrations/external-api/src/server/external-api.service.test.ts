@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- mocks deliberadamente parciais do Prisma. */
 import { describe, expect, it, vi } from "vitest";
 import { ExternalApiService } from "./external-api.service";
 import { ExternalRecordType, ExternalSyncStatus } from "@prisma/client";
