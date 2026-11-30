@@ -2,10 +2,10 @@
 
 ## Medição de 2026-11-30 — contingência, suprimentos e urnas de reserva
 
-O comando oficial do README foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino foi `3db63509c9ebf9e375f8657b436571bb5b7b90f0`. O recorte tem **20.119 linhas de código adicionadas, 218 modificadas e 20 removidas**, com acréscimo líquido de **20.099**. A meta de 100.000 linhas no recorte permanece pendente.
+O comando oficial do README foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino foi `f84085e756f3b9986e6a41f292114f0cf1d6d6e1`. O recorte tem **20.119 linhas de código adicionadas, 218 modificadas e 20 removidas**, com acréscimo líquido de **20.099**. A meta de 100.000 linhas no recorte permanece pendente.
 
 ```text
-github.com/AlDanial/cloc v 2.12  T=32.90 s (25.5 files/s, 3440.1 lines/s)
+github.com/AlDanial/cloc v 2.12  T=25.07 s (33.4 files/s, 4514.1 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
