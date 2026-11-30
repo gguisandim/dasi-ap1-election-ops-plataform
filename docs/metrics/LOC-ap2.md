@@ -1,5 +1,58 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — integração da contingência ao develop
+
+Base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `178c55f5036baed4afbbeb8e42213ab2445ffa28`. O cloc 2.12 registrou **22.114 linhas adicionadas, 220 modificadas e 20 removidas**, com acréscimo líquido de **22.094**.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=37.53 s (22.5 files/s, 3067.7 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          616           4323           2029          73422
+ modified                       69              0              1            132
+ added                          84           1000            125          20198
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           4             82              0            695
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             66              4            585
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           5            124            101            461
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          679           5420           2543          83277
+ modified                       72              0              1            220
+ added                          94           1292            246          22114
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-30 — contingência, suprimentos e urnas de reserva
 
 O comando oficial do README foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino foi `f84085e756f3b9986e6a41f292114f0cf1d6d6e1`. O recorte tem **20.119 linhas de código adicionadas, 218 modificadas e 20 removidas**, com acréscimo líquido de **20.099**. A meta de 100.000 linhas no recorte permanece pendente.
