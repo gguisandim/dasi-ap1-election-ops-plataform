@@ -1,7 +1,7 @@
 # Administração da plataforma e gestão de trabalho
 
 **Data:** 2026-10-05
-**Status:** proposed
+**Status:** implemented
 **Plugins:** `plugins/system/access-control`, `plugins/operations/tasks`, `plugins/operations/preparation-checklists`
 
 ## 1. Contexto
