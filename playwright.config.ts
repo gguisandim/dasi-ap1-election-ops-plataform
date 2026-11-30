@@ -34,6 +34,9 @@ export default defineConfig({
     {
       command: "npm run start:prod -w @eops/api",
       env: {
+        ...(process.env.DATABASE_URL
+          ? { DATABASE_URL: process.env.DATABASE_URL }
+          : {}),
         JWT_SECRET:
           process.env.JWT_SECRET ??
           "e2e-only-secret-with-at-least-24-characters",
@@ -42,13 +45,13 @@ export default defineConfig({
         POLL_WORKERS_TEST_NOW: process.env.POLL_WORKERS_TEST_NOW ?? "2026-10-04T10:00:00.000Z",
       },
       url: "http://127.0.0.1:3001/api/health",
-      reuseExistingServer: false,
+      reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       command: "npm run preview -w @eops/web -- --host 127.0.0.1",
       url: "http://127.0.0.1:4173",
-      reuseExistingServer: false,
+      reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
   ],
