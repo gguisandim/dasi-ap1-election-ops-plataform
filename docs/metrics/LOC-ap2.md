@@ -11,6 +11,7 @@ SUM:
  modified                       81              0              1            228
  added                         157           1742            336          26361
  removed                         0              5              0             20
+```
 
 ## Medição de 2026-11-30 — auditoria de urnas e painel analítico
 

@@ -33,11 +33,7 @@ cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
 
 Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
 
-<<<<<<< HEAD
-A medição oficial de 2026-11-30 com cloc 2.12 usou o destino `c63c2f88e89acf0ad2f0fbf382d841c60e9cd4d7`. O recorte tem **26.361 linhas adicionadas, 228 modificadas e 20 removidas**, com acréscimo líquido de **26.341**. A meta de 100.000 linhas no recorte permanece pendente. [Saída completa do cloc](docs/metrics/LOC-ap2.md)
-=======
-A medição oficial de 2026-11-30 com cloc 2.12 usou o destino `d8e0f52df3bc23ef1a2fdd9d611915bb42410f75`. O recorte tem **29.933 linhas adicionadas, 228 modificadas e 20 removidas**, com acréscimo líquido de **29.913**. A meta de 100.000 linhas no recorte permanece pendente. [Saída completa do cloc](docs/metrics/LOC-ap2.md)
->>>>>>> af5a450 (docs(metrics): atualiza cloc apos auditoria e analytics dashboard)
+Há duas medições oficiais de 2026-11-30 registradas em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md): o snapshot remoto `c63c2f88e89acf0ad2f0fbf382d841c60e9cd4d7` mediu **26.361 linhas adicionadas, 228 modificadas e 20 removidas**; o snapshot local `d8e0f52df3bc23ef1a2fdd9d611915bb42410f75` mediu **29.933 adicionadas, 228 modificadas e 20 removidas**. Ambas registram acréscimo líquido e mantêm pendente a meta de 100.000 linhas.
 
 ```text
 SUM:
