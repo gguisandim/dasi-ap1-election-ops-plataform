@@ -1,8 +1,8 @@
 # SPEC — Vistoria e acessibilidade dos locais
 
 **Data:** 2026-11-17
-**Status:** `proposed`
-**SPEC Gate:** `NEW_SPEC`
+**Status:** `approved`
+**SPEC Gate:** `UPDATE_SPEC`
 
 ## Objetivo
 
@@ -150,7 +150,20 @@ POST   /polling-place-inspections/:id/cancel
 GET    /polling-place-inspections/:id/history
 ```
 
-DTOs devem rejeitar campos desconhecidos conforme a configuração global, validar enums, UUIDs, limites de texto, datas e transições. Mutações concorrentes utilizam `expectedUpdatedAt` ou versão equivalente para impedir sobrescrita silenciosa.
+DTOs devem rejeitar campos desconhecidos conforme a configuração global, validar enums, UUIDs, limites de texto, datas e transições. Mutações concorrentes utilizam versão explícita para impedir sobrescrita silenciosa.
+
+### Concorrência e migração de contrato
+
+- A vistoria possui `version` inteiro incremental, iniciado em `1`.
+- Toda mutação do agregado incrementa `version` na mesma escrita atômica que
+  altera seu estado ou conteúdo.
+- Clientes novos enviam `expectedVersion`; divergência responde `409` com
+  código estável `STALE_VERSION`.
+- Durante a migração, `expectedUpdatedAt` permanece aceito como alternativa
+  compatível e usa o mesmo controle atômico; respostas obsoletas também usam
+  `STALE_VERSION`.
+- Após clientes e E2E migrarem para `expectedVersion`, a remoção de
+  `expectedUpdatedAt` exige uma nova atualização desta SPEC.
 
 ## Interface
 
@@ -214,6 +227,9 @@ O schema deve representar no mínimo:
 5. Submissão, revisão, pedido de ajustes, aprovação, reabertura e cancelamento preservam histórico e respeitam RBAC/transições.
 6. Evidências permanecem no domínio proprietário e são vinculadas sem import direto ou duplicação de storage.
 7. Concorrência não sobrescreve atualização mais recente silenciosamente.
+   O contrato retorna `409 STALE_VERSION` para versão obsoleta; os testes E2E
+   cobrem escrita sequencial obsoleta, duas escritas concorrentes, atualização
+   de responsável e resposta de vistoria.
 8. Frontend possui loading, erro, vazio, responsividade e acessibilidade por teclado; backend e UI não dependem de dados hardcoded para indicadores.
 9. Fronteiras de workspace permanecem válidas e os plugins de locais, evidências, tarefas e checklists não têm seus contratos alterados silenciosamente.
 
