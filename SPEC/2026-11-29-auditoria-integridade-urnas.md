@@ -1,7 +1,7 @@
 # Auditoria de Integridade e Votação Paralela das Urnas Eletrônicas
 
 **Data:** 2026-11-29  
-**Status:** approved  
+**Status:** `implemented`  
 **SPEC Gate:** `UPDATE_SPEC`  
 **Plugin:** `plugins/operations/urna-integrity`  
 **Package:** `@eops/plugin-urna-integrity`  
