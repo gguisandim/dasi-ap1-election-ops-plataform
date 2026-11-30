@@ -29,6 +29,7 @@ import { tasksPlugin } from "@eops/plugin-tasks";
 import { commandCenterPlugin } from "@eops/plugin-command-center";
 import { resourceRequestsPlugin } from "@eops/plugin-resource-requests";
 import { postmortemsPlugin } from "@eops/plugin-postmortems";
+import { externalApiPlugin } from "@eops/plugin-external-api";
 
 export const plugins: PlatformPlugin[] = [
   electionsPlugin,
@@ -50,6 +51,7 @@ export const plugins: PlatformPlugin[] = [
   tasksPlugin,
   resourceRequestsPlugin,
   postmortemsPlugin,
+  externalApiPlugin,
   routesPlugin,
   inventoryPlugin,
   incidentsPlugin,

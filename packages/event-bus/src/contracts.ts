@@ -25,6 +25,8 @@ interface IncidentTicketEventPayload {
 }
 
 export interface DomainEventMap {
+  "external_api.sync_completed": { entityId: string; syncLogId: string; source: string; readCount: number; rejectedCount: number; status: string; };
+  "external_api.sync_failed": { entityId: string; syncLogId: string; source: string; error: string; };
   "ticket.created": IncidentTicketEventPayload;
   "ticket.updated": IncidentTicketEventPayload;
   "ticket.closed": IncidentTicketEventPayload;
@@ -1905,6 +1907,7 @@ export function requiredPermissionForEvent(
   if (name.startsWith("resource_request.")) return "resource-requests.read";
   if (name.startsWith("contingency.")) return "contingency.read";
   if (name.startsWith("postmortem.")) return "postmortems.read";
+  if (name.startsWith("external_api.")) return "external-api.read";
   if (name.startsWith("command_center.")) return "command-center.read";
   if (name.startsWith("user.")) return "users.read";
   if (name.startsWith("election.")) return "elections.read";

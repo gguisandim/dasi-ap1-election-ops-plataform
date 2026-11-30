@@ -33,6 +33,7 @@ import { CommandCenterModule } from "@eops/plugin-command-center/server";
 import { ResourceRequestsModule } from "@eops/plugin-resource-requests/server";
 import { PostmortemsModule } from "@eops/plugin-postmortems/server";
 import { DataWarehouseModule } from "@eops/plugin-data-warehouse/server";
+import { ExternalApiModule } from "@eops/plugin-external-api/server";
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { DataWarehouseModule } from "@eops/plugin-data-warehouse/server";
     ResourceRequestsModule,
     PostmortemsModule,
     DataWarehouseModule,
+    ExternalApiModule,
   ],
   controllers: [HealthController],
 })

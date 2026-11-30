@@ -111,6 +111,7 @@ export const PERMISSIONS = {
     read: "tasks.read",
     manage: "tasks.manage",
   },
+  externalApi: { read: "external-api.read", manage: "external-api.manage" },
 
   users: { read: "users.read", manage: "users.manage" },
   roles: { read: "roles.read", manage: "roles.manage" },
@@ -221,6 +222,9 @@ export const PLATFORM_PERMISSION_KEYS = [
 
   PERMISSIONS.tasks.read,
   PERMISSIONS.tasks.manage,
+
+  PERMISSIONS.externalApi.read,
+  PERMISSIONS.externalApi.manage,
 
   PERMISSIONS.users.read,
   PERMISSIONS.users.manage,
