@@ -11,6 +11,58 @@ SUM:
  modified                       81              0              1            228
  added                         157           1742            336          26361
  removed                         0              5              0             20
+
+## Medição de 2026-11-30 — auditoria de urnas e painel analítico
+
+O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `d8e0f52df3bc23ef1a2fdd9d611915bb42410f75`. A árvore de trabalho não integra esta medição. O recorte tem **29.933 linhas adicionadas, 228 modificadas e 20 removidas**, com acréscimo líquido de **29.913**. A meta de 100.000 linhas permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=1.56 s (595.1 files/s, 79335.3 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          608           4288           2029          73417
+ modified                       77              0              1            137
+ added                         158           1612            153          26821
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           8            145              0           1070
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0            146             10           1117
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                          11            208            173            745
+ removed                         0              0              0              0
+JavaScript
+ same                            7            155             10            923
+ modified                        1              0              0              3
+ added                           1             20             16            180
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          670           5368           2543          83269
+ modified                       81              0              1            228
+ added                         178           2131            352          29933
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
 ```
 
 ## Medição de 2026-11-30 — integração externa nacional
