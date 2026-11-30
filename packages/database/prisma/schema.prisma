@@ -4600,3 +4600,74 @@ model UrnaIntegrityFinding {
   @@index([sessionId, severity])
 }
 
+// ---------------------------------------------------------------------------
+// Painel de Análise Operacional e KPIs
+// ---------------------------------------------------------------------------
+
+enum OperationalKpiCategory {
+  OPERATIONS
+  LOGISTICS
+  AUDIT
+  INCIDENTS
+  WORKFORCE
+}
+
+enum OperationalKpiStatus {
+  ON_TRACK
+  AT_RISK
+  CRITICAL
+}
+
+enum DashboardWidgetType {
+  COUNTER
+  BAR_CHART
+  LINE_CHART
+  GAUGE
+}
+
+model OperationalKpi {
+  id              String                 @id @default(cuid())
+  code            String                 @unique
+  name            String
+  category        OperationalKpiCategory
+  description     String?
+  currentValue    Float                  @default(0)
+  targetValue     Float                  @default(100)
+  unit            String                 @default("%")
+  status          OperationalKpiStatus   @default(ON_TRACK)
+  electionId      String?
+  calculatedAt    DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([category, status])
+  @@index([electionId])
+}
+
+model DashboardWidget {
+  id          String              @id @default(cuid())
+  title       String
+  widgetType  DashboardWidgetType @default(COUNTER)
+  kpiCode     String?
+  displayOrder Int                @default(0)
+  width       Int                 @default(1) // 1 = normal, 2 = full width
+  config      Json?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([displayOrder])
+}
+
+model ReportExportLog {
+  id            String   @id @default(cuid())
+  format        String   // CSV, JSON
+  reportName    String
+  recordsCount  Int      @default(0)
+  filters       Json?
+  exportedBy    String
+  exportedAt    DateTime @default(now())
+
+  @@index([exportedAt])
+}
+
+

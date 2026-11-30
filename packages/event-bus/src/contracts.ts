@@ -1319,6 +1319,20 @@ export interface DomainEventMap {
     actorId?: string;
   };
 
+  "analytics.kpi_calculated": {
+    kpiCode: string;
+    category: string;
+    currentValue: number;
+    targetValue: number;
+    status: "ON_TRACK" | "AT_RISK" | "CRITICAL";
+  };
+  "analytics.report_exported": {
+    reportId: string;
+    format: string;
+    recordsCount: number;
+    exportedBy: string;
+  };
+
   "postmortem.created": {
     entityId: string;
     actorId: string;

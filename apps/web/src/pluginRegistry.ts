@@ -31,6 +31,7 @@ import { resourceRequestsPlugin } from "@eops/plugin-resource-requests";
 import { postmortemsPlugin } from "@eops/plugin-postmortems";
 import { externalApiPlugin } from "@eops/plugin-external-api";
 import { urnaIntegrityPlugin } from "@eops/plugin-urna-integrity";
+import { analyticsDashboardPlugin } from "@eops/plugin-analytics-dashboard";
 
 export const plugins: PlatformPlugin[] = [
   electionsPlugin,
@@ -54,6 +55,7 @@ export const plugins: PlatformPlugin[] = [
   postmortemsPlugin,
   externalApiPlugin,
   urnaIntegrityPlugin,
+  analyticsDashboardPlugin,
   routesPlugin,
   inventoryPlugin,
   incidentsPlugin,

@@ -35,6 +35,7 @@ import { PostmortemsModule } from "@eops/plugin-postmortems/server";
 import { DataWarehouseModule } from "@eops/plugin-data-warehouse/server";
 import { ExternalApiModule } from "@eops/plugin-external-api/server";
 import { UrnaIntegrityModule } from "@eops/plugin-urna-integrity/server";
+import { AnalyticsDashboardModule } from "@eops/plugin-analytics-dashboard/server";
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { UrnaIntegrityModule } from "@eops/plugin-urna-integrity/server";
     DataWarehouseModule,
     ExternalApiModule,
     UrnaIntegrityModule,
+    AnalyticsDashboardModule,
   ],
   controllers: [HealthController],
 })

@@ -13,6 +13,7 @@
     "@eops/database": "0.1.0",
     "@eops/event-bus": "0.1.0",
     "@eops/plugin-access-control": "0.1.0",
+    "@eops/plugin-analytics-dashboard": "0.1.0",
     "@eops/plugin-audit": "0.1.0",
     "@eops/plugin-closure-reconciliation": "0.1.0",
     "@eops/plugin-command-center": "0.1.0",

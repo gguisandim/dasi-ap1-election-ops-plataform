@@ -21,7 +21,11 @@ export const PERMISSIONS = {
     export: "reports.export",
     manage: "reports.manage",
   },
-  analytics: { read: "analytics.read", manage: "analytics.manage" },
+  analytics: {
+    read: "analytics.read",
+    manage: "analytics.manage",
+    export: "analytics.export",
+  },
   fieldTeams: { read: "field-teams.read", manage: "field-teams.manage" },
 
   communications: {
@@ -153,6 +157,7 @@ export const PLATFORM_PERMISSION_KEYS = [
 
   PERMISSIONS.analytics.read,
   PERMISSIONS.analytics.manage,
+  PERMISSIONS.analytics.export,
 
   PERMISSIONS.fieldTeams.read,
   PERMISSIONS.fieldTeams.manage,
