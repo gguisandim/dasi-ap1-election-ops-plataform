@@ -1,5 +1,18 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — auditoria de integridade das urnas
+
+O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `c63c2f88e89acf0ad2f0fbf382d841c60e9cd4d7`. O recorte tem **26.361 linhas adicionadas, 228 modificadas e 20 removidas**, com acréscimo líquido de **26.341**. A meta de 100.000 linhas permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=27.97 s (32.5 files/s, 4285.9 lines/s)
+SUM:
+ same                          670           5368           2543          83269
+ modified                       81              0              1            228
+ added                         157           1742            336          26361
+ removed                         0              5              0             20
+```
+
 ## Medição de 2026-11-30 — integração externa nacional
 
 O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `e9b025c59b5975b0f6f5817725189c122265f2cb`. A árvore de trabalho não integra esta medição. O recorte tem **26.171 linhas adicionadas, 228 modificadas e 20 removidas**, com acréscimo líquido de **26.151**. A meta de 100.000 linhas permanece pendente.
