@@ -2,17 +2,17 @@
 
 ## Medição de 2026-11-29 — análise de impacto de indisponibilidades
 
-O comando oficial foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `e0b9187464ee3f1d562d135ac9eb481ff924496a`. O recorte tem **14.423 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **14.403**. A meta de 100.000 linhas no recorte permanece pendente.
+O comando oficial foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `b060c0dce75c091c78a2527950db054e160132ca`. O recorte tem **15.322 linhas de código adicionadas, 216 modificadas e 20 removidas**, com acréscimo líquido de **15.302**. A meta de 100.000 linhas no recorte permanece pendente.
 
 ```text
-github.com/AlDanial/cloc v 2.12  T=29.53 s (27.8 files/s, 3625.9 lines/s)
+github.com/AlDanial/cloc v 2.12  T=28.87 s (28.5 files/s, 3739.2 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
 TypeScript
- same                          624           4447           2029          73428
- modified                       61              0              1            126
- added                          62            666             69          12966
+ same                          620           4355           2029          73426
+ modified                       65              0              1            128
+ added                          64            702             81          13863
  removed                         0              5              0             20
 CSS
  same                           26            354             48           3680
@@ -27,7 +27,7 @@ Prisma Schema
 SQL
  same                           25            568            446           2218
  modified                        0              0              0              0
- added                           3             95             83            309
+ added                           4             96             85            311
  removed                         0              0              0              0
 JavaScript
  same                            8            172             10            926
@@ -46,9 +46,9 @@ HTML
  removed                         0              0              0              0
 -------------------------------------------------------------------------------
 SUM:
- same                          687           5544           2543          83283
- modified                       64              0              1            214
- added                          69            881            172          14423
+ same                          683           5452           2543          83281
+ modified                       68              0              1            216
+ added                          72            918            186          15322
  removed                         0              5              0             20
 -------------------------------------------------------------------------------
 ```
