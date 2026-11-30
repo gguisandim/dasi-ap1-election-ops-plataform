@@ -29,7 +29,7 @@ Esta SPEC define a evolução desses três plugins sem alterar a propriedade de 
 - recuperação de senha por e-mail ou qualquer fluxo de e-mail;
 - redesign de Dispatch/operação de campo (`field-teams` permanece owner do Dispatch);
 - scheduler automático, solver de alocação ou balanceamento automático de carga;
-- alteração do plugin Audit;
+- alteração do plugin Audit além do reconhecimento da categoria `access` descrito na seção 8;
 - alteração de migrations históricas;
 - realocação de regras de negócio para `apps/web` ou `apps/api`.
 
@@ -445,7 +445,10 @@ Observação: o pedido original citava `preparation.*`; adota-se `preparation_ch
 - eventos administrativos passam a ser auditados pelo `AuditSubscriber` existente, que já usa `subscribeAll`;
 - para evitar registro duplicado, a escrita direta de `auditEvent` hoje existente em `users.update` é substituída pela emissão dos eventos correspondentes;
 - `inferEntityType` não é alterado: eventos `access.*` são registrados com `entityType = "access"` e `entityId` do registro afetado;
-- o plugin Audit não é modificado.
+- exceção mínima no plugin Audit: `CATEGORY_PERMISSIONS.access = "users.read"` torna os eventos administrativos consultáveis por quem possui `audit.read` e `users.read`; a ausência de `users.read` impede a leitura dessa categoria, mesmo com `audit.read`;
+- o gate global `audit.read`, o subscriber, `inferEntityType` e as demais categorias permanecem preservados; nenhuma permissão nova é criada para auditoria.
+
+Revisão de 2026-11-29: a validação integrada confirmou que o subscriber persiste os eventos `access.*`, mas a consulta os oculta porque a categoria `access` não era reconhecida. Esta exceção corrige exclusivamente essa lacuna de consulta, sem alterar a emissão ou duplicar registros.
 
 ## 9. RBAC
 
@@ -538,7 +541,7 @@ AC-29  edição futura de template não altera checklist já executado
 AC-30  visão consolidada de preparação expõe local, readiness, bloqueadores, responsável, prazo e aprovação
 AC-31  aprovação é rejeitada nas condições de inconsistência definidas
 AC-32  eventos novos são emitidos apenas nos casos previstos e sem excesso
-AC-33  mudanças administrativas são auditáveis pelo subscriber existente sem duplicidade
+AC-33  mudanças administrativas são auditáveis pelo subscriber existente sem duplicidade; a categoria access é consultável com audit.read e users.read e permanece vedada sem users.read
 AC-34  nenhum import interno cross-plugin é introduzido
 AC-35  migration nova preserva migrations históricas
 AC-36  regras críticas possuem testes focados
@@ -556,6 +559,8 @@ packages/event-bus/src/contracts.ts
 packages/database/prisma/schema.prisma
 packages/database/prisma/migrations/202610050001_administration_work_improvements/migration.sql
 packages/database/prisma/seed.ts
+plugins/system/audit/src/server/audit.rules.ts
+plugins/system/audit/src/server/audit.rules.test.ts
 docs/modules/tasks.md
 docs/modules/preparation-checklist.md
 ```

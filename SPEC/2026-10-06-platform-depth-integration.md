@@ -960,6 +960,7 @@ mapa categoria → permissão de leitura exigida:
   runbook               → knowledge.read
   risk                  → risks.read
   user                  → users.read
+  access                → users.read
   election              → elections.read
   command_center        → command-center.read
   simulation            → simulation.read
