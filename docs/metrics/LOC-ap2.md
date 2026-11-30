@@ -2,10 +2,10 @@
 
 ## Medição de 2026-11-29 — análise de impacto de indisponibilidades
 
-O comando oficial foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `823c7d43c7ecedeeac5dcfc2eeb5416c823a2729`. O recorte tem **14.423 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **14.403**. A meta de 100.000 linhas no recorte permanece pendente.
+O comando oficial foi executado com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `e0b9187464ee3f1d562d135ac9eb481ff924496a`. O recorte tem **14.423 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **14.403**. A meta de 100.000 linhas no recorte permanece pendente.
 
 ```text
-github.com/AlDanial/cloc v 2.12  T=28.16 s (29.1 files/s, 3803.0 lines/s)
+github.com/AlDanial/cloc v 2.12  T=29.53 s (27.8 files/s, 3625.9 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
