@@ -1,5 +1,60 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-29 — conclusão de administração e trabalho
+
+Comando oficial do README executado com cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `e6519802cbb5a7cf6df37e5fc797c202b6626129`. Resultado real: **13.708 linhas de código adicionadas, 216 modificadas e 20 removidas**; acréscimo líquido **13.688**. Modificadas não são contadas como linhas novas. A meta de 100.000 linhas no recorte permanece pendente. Working tree e documentação de fechamento não integram a medição.
+
+Executável oficial recuperado em `node_modules/.cache/admin-validation-cloc/cloc-2.12.exe`, pasta ignorada estável: o diretório `test-results` é limpo pelo Playwright. SHA-256 conferido contra o digest do release oficial: `b800034063ae3e3733ce34579d5d74cacd4dc4b842534d3f4b910d5a03ef63b1`. Versão retornada: `2.12`. Exit code da medição: 0. Avisos de locale e tar não impediram o resultado; nenhuma contagem foi estimada.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=34.18 s (23.9 files/s, 3110.9 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          628           4438           2029          73426
+ modified                       57              0              1            128
+ added                          59            605             79          12274
+ removed                         0              5              0             20
+CSS
+ same                           27            366             48           3680
+ modified                        1              0              0              0
+ added                           3             52              0            533
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             47              4            417
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           3             95             83            309
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          692           5547           2543          83281
+ modified                       59              0              1            216
+ added                          66            819            182          13708
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-29 — habilitação operacional
 
 O comando oficial foi executado fora do sandbox com cloc 2.12. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e o destino medido foi `2f89b0d82513a473abedec946105051ae89e3343`. O recorte tem **13.327 linhas de código adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **13.307**. A meta de 100.000 linhas no recorte permanece pendente.

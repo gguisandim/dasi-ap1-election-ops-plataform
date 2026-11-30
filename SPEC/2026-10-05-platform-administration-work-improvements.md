@@ -566,3 +566,15 @@ docs/modules/preparation-checklist.md
 ```
 
 Alterações em arquivos compartilhados limitam-se ao necessário para catálogo, eventos, persistência e registro.
+
+## 14. Evidências de conclusão — 2026-11-29
+
+Validação integral registrada em [relatório de evidências](../docs/plans/2026-11-29-administracao-trabalho-evidencias.md), com mapeamento AC-01–AC-37, comandos, reconciliação de execution issues e limites do ambiente.
+
+- Unitário: testes junto ao código dos três plugins e regressão da categoria administrativa no Audit; suíte global com 79 arquivos e 850 testes aprovados.
+- Integração: todas as 28 migrations versionadas aplicadas e seed executado em PostgreSQL 17 isolado, sem alteração do banco compartilhado.
+- E2E: 5/5 testes aprovados em API e navegador real, cobrindo permissões atuais, proteção de contas, tarefas, preparação, matriz e auditoria autorizada/restrita.
+- Correções: `8b85dca` preserva pleito de hierarquia/marco; `7f9c8f7` permite consulta da categoria administrativa conforme revisão normativa prévia `5dcf85b`; `e651980` consolida os E2E.
+- Gates aprovados: spec:check, boundaries, typecheck, lint, testes, build e db:validate.
+
+Persistem somente questões externas ao aceite desta SPEC: divergência histórica do banco remoto não alterado, diferenças de schema no domínio de escalas e limitações do catálogo de agentes/skills. O relatório distingue essas questões da conclusão funcional no ambiente validado.

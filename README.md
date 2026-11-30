@@ -30,7 +30,7 @@ cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
 
 Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
 
-A medição oficial de 2026-11-29 com cloc 2.12 usou o destino `2f89b0d82513a473abedec946105051ae89e3343`. O recorte tem **13.327 linhas adicionadas, 214 modificadas e 20 removidas**, com acréscimo líquido de **13.307**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
+A medição oficial de 2026-11-29 com cloc 2.12 usou o destino `e6519802cbb5a7cf6df37e5fc797c202b6626129`, após a conclusão de administração e gestão de trabalho. O recorte tem **13.708 linhas adicionadas, 216 modificadas e 20 removidas**, com acréscimo líquido de **13.688**. A meta de 100.000 linhas no recorte permanece pendente. [Saída do cloc](docs/metrics/LOC-ap2.md)
 
 O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 94.290 linhas em 808 arquivos medido no checkout da entrega de vistoria em 2026-11-27.
 
