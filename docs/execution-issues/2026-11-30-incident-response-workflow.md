@@ -18,7 +18,7 @@ SPEC_TRACEABILITY
 
 ### Severidade
 
-blocking
+non-blocking
 
 ### Etapa
 
@@ -43,8 +43,9 @@ repositório.
 
 ### Impacto
 
-A validação obrigatória não alcança sucesso para `HEAD`, apesar da
-implementação atual usar uma SPEC previamente aprovada.
+O commit histórico continua inválido quando incluído explicitamente em um
+range de rastreabilidade. A validação obrigatória de `HEAD` voltou a passar
+após os commits novos, que usam trailers contíguos.
 
 ### Contorno utilizado
 
@@ -59,7 +60,14 @@ aceitar esse formato legado.
 
 ### Estado
 
-open
+partially-resolved
+
+### Decisão e evidência de encerramento
+
+Não houve reescrita de histórico. `npm run spec:check` passou para o `HEAD`
+em `e8656c1`; `npm run spec:check -- cd3f9ab..01030cd` confirmou o commit
+funcional desta entrega. O range que inclua `cd3f9ab` permanece pendente de
+decisão sobre reescrita ou compatibilidade do verificador.
 
 ---
 
