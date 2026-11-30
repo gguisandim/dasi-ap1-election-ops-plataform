@@ -112,6 +112,7 @@ export const PERMISSIONS = {
     manage: "tasks.manage",
   },
   externalApi: { read: "external-api.read", manage: "external-api.manage" },
+  urnaIntegrity: { read: "urna-integrity.read", create: "urna-integrity.create", manage: "urna-integrity.manage", audit: "urna-integrity.audit" },
 
   users: { read: "users.read", manage: "users.manage" },
   roles: { read: "roles.read", manage: "roles.manage" },
@@ -225,6 +226,10 @@ export const PLATFORM_PERMISSION_KEYS = [
 
   PERMISSIONS.externalApi.read,
   PERMISSIONS.externalApi.manage,
+  PERMISSIONS.urnaIntegrity.read,
+  PERMISSIONS.urnaIntegrity.create,
+  PERMISSIONS.urnaIntegrity.manage,
+  PERMISSIONS.urnaIntegrity.audit,
 
   PERMISSIONS.users.read,
   PERMISSIONS.users.manage,

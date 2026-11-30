@@ -82,6 +82,25 @@ enum ExternalSyncStatus {
   SKIPPED
 }
 
+enum UrnaIntegrityMode {
+  PARALLEL_VOTING
+  SECTION_BIOMETRIC
+}
+enum UrnaIntegrityStatus {
+  SCHEDULED
+  PREPARATION
+  VOTING
+  RECONCILING
+  CONCLUDED
+  INVALIDATED
+}
+enum UrnaIntegrityFindingKind {
+  HASH_MISMATCH
+  VOTE_DIVERGENCE
+  PROCEDURAL
+  NOTE
+}
+
 enum IncidentEventType {
   INCIDENT_CREATED
   UPDATED
@@ -4465,4 +4484,66 @@ model SyncLog {
 
   @@index([status, startedAt])
   @@index([source, startedAt])
+}
+
+model UrnaIntegrityAudit {
+  id String @id @default(cuid())
+  electionId String
+  electoralZoneId String
+  pollingSectionId String?
+  assetId String?
+  urnSerialNumber String
+  mode UrnaIntegrityMode
+  status UrnaIntegrityStatus @default(SCHEDULED)
+  operatorId String
+  auditorId String
+  preparationConfirmedAt DateTime?
+  reconciliationAt DateTime?
+  concludedAt DateTime?
+  conclusionJustification String?
+  operatorSignature String?
+  auditorSignature String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  batches UrnaMockBallotBatch[]
+  hashes UrnaHashVerification[]
+  findings UrnaIntegrityFinding[]
+  @@index([electionId,electoralZoneId,status])
+  @@index([urnSerialNumber,status])
+}
+model UrnaMockBallotBatch {
+  id String @id @default(cuid())
+  auditId String
+  label String
+  expectedVotes Json
+  computedVotes Json?
+  createdById String
+  createdAt DateTime @default(now())
+  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
+  @@index([auditId])
+}
+model UrnaHashVerification {
+  id String @id @default(cuid())
+  auditId String
+  packageName String
+  officialDigest String
+  observedDigest String
+  matched Boolean
+  verifiedById String
+  verifiedAt DateTime @default(now())
+  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
+  @@index([auditId,matched])
+}
+model UrnaIntegrityFinding {
+  id String @id @default(cuid())
+  auditId String
+  kind UrnaIntegrityFindingKind
+  voteKey String?
+  expectedCount Int?
+  observedCount Int?
+  description String
+  createdById String
+  createdAt DateTime @default(now())
+  audit UrnaIntegrityAudit @relation(fields:[auditId],references:[id],onDelete:Cascade)
+  @@index([auditId,kind])
 }

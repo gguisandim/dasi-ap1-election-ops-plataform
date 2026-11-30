@@ -1,0 +1,1 @@
+import { Module } from "@nestjs/common"; import { UrnaIntegrityController } from "./urna-integrity.controller"; import { UrnaIntegrityService } from "./urna-integrity.service"; @Module({controllers:[UrnaIntegrityController],providers:[UrnaIntegrityService]}) export class UrnaIntegrityModule {}

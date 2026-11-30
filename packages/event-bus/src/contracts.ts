@@ -25,6 +25,8 @@ interface IncidentTicketEventPayload {
 }
 
 export interface DomainEventMap {
+  "urna_integrity.concluded": { entityId:string; auditId:string; urnSerialNumber:string; status:string; actorId:string; };
+  "urna_integrity.divergence_detected": { entityId:string; auditId:string; urnSerialNumber:string; count:number; actorId:string; };
   "external_api.sync_completed": { entityId: string; syncLogId: string; source: string; readCount: number; rejectedCount: number; status: string; };
   "external_api.sync_failed": { entityId: string; syncLogId: string; source: string; error: string; };
   "ticket.created": IncidentTicketEventPayload;
@@ -1908,6 +1910,7 @@ export function requiredPermissionForEvent(
   if (name.startsWith("contingency.")) return "contingency.read";
   if (name.startsWith("postmortem.")) return "postmortems.read";
   if (name.startsWith("external_api.")) return "external-api.read";
+  if (name.startsWith("urna_integrity.")) return "urna-integrity.read";
   if (name.startsWith("command_center.")) return "command-center.read";
   if (name.startsWith("user.")) return "users.read";
   if (name.startsWith("election.")) return "elections.read";
