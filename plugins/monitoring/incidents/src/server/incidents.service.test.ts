@@ -162,4 +162,25 @@ describe("IncidentsService", () => {
     expect(result.active).toBe(false);
     expect(eventBus.emit).toHaveBeenCalledWith("incident.category_updated", expect.objectContaining({ actorId: "actor-1", changes: { active: { from: true, to: false } } }));
   });
+  it("cria ou atualiza política por severidade", async () => {
+    const upsert = vi.fn().mockResolvedValue({ id: "policy-1" });
+    const prisma = { escalationPolicy: { upsert } } as unknown as PrismaService;
+    await new IncidentsService(prisma).upsertEscalationPolicy({ severity: IncidentSeverity.HIGH, alertAfterMinutes: 30, targetLevel: 2 });
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { severity: IncidentSeverity.HIGH } }));
+  });
+
+  it("não recria alerta já existente para a mesma política", async () => {
+    const prisma = { escalationPolicy: { findMany: vi.fn().mockResolvedValue([{ id: "policy-1", severity: IncidentSeverity.HIGH, alertAfterMinutes: 1, targetLevel: 1 }]) }, incident: { findMany: vi.fn().mockResolvedValue([incident({ openedAt: new Date(Date.now() - 120000) })]) }, alert: { findUnique: vi.fn().mockResolvedValue({ id: "alert-1" }), create: vi.fn() } } as unknown as PrismaService;
+    const result = await new IncidentsService(prisma).scanAlerts("actor-1");
+    expect(result.created).toBe(0);
+    expect(prisma.alert.create).not.toHaveBeenCalled();
+  });
+
+  it("reconhece alerta e publica evento tipado", async () => {
+    const prisma = { alert: { findUnique: vi.fn().mockResolvedValue({ id: "alert-1", incidentId: "incident-1" }), update: vi.fn().mockResolvedValue({ id: "alert-1", status: "ACKNOWLEDGED" }) } } as unknown as PrismaService;
+    const eventBus = { emit: vi.fn().mockResolvedValue(undefined) } as unknown as EventBus;
+    const result = await new IncidentsService(prisma, eventBus).acknowledgeAlert("alert-1", "actor-1");
+    expect(result.status).toBe("ACKNOWLEDGED");
+    expect(eventBus.emit).toHaveBeenCalledWith("incident.alert_acknowledged", { entityId: "alert-1", incidentId: "incident-1", actorId: "actor-1" });
+  });
 });

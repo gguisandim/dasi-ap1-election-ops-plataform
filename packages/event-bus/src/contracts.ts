@@ -15,6 +15,8 @@ interface ContingencyCallEventScope {
 }
 
 export interface DomainEventMap {
+  "incident.alert_created": { entityId: string; incidentId: string; policyId: string; severity: string; };
+  "incident.alert_acknowledged": { entityId: string; incidentId: string; actorId: string; };
   "incident.created": {
     entityId: string;
     actorId?: string;

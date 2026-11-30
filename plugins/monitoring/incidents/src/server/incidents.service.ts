@@ -28,6 +28,7 @@ import {
   IncidentQueryDto,
   UpdateIncidentCategoryDto,
   UpdateIncidentDto,
+  UpsertEscalationPolicyDto,
 } from "./dto/incident.dto";
 
 const activeStatuses: IncidentStatus[] = [
@@ -201,6 +202,7 @@ export class IncidentsService {
       unassigned,
       acknowledgementPending,
       dueSoonCount,
+      openAlerts,
       bySeverityRows,
       byStatusRows,
       resolved,
@@ -214,6 +216,7 @@ export class IncidentsService {
       this.prisma.incident.count({ where: { status: { in: activeStatuses }, assignedToId: null, assignedToName: null } }),
       this.prisma.incident.count({ where: { status: { in: activeStatuses }, acknowledgedAt: null } }),
       this.prisma.incident.count({ where: { status: { in: activeStatuses }, slaDeadline: { gte: now, lte: dueSoon } } }),
+      this.prisma.alert.count({ where: { status: "OPEN" } }),
       this.prisma.incident.groupBy({ by: ["severity"], _count: { _all: true } }),
       this.prisma.incident.groupBy({ by: ["status"], _count: { _all: true } }),
       this.prisma.incident.findMany({ where: { resolvedAt: { not: null } }, select: { openedAt: true, resolvedAt: true } }),
@@ -235,6 +238,7 @@ export class IncidentsService {
       unassigned,
       acknowledgementPending,
       dueSoon: dueSoonCount,
+      openAlerts,
       bySeverity,
       byStatus,
       meanResolutionMinutes: durations.length
@@ -616,6 +620,49 @@ export class IncidentsService {
         changes,
       });
     }
+    return updated;
+  }
+
+  listEscalationPolicies() {
+    return this.prisma.escalationPolicy.findMany({ orderBy: { severity: "asc" } });
+  }
+
+  upsertEscalationPolicy(dto: UpsertEscalationPolicyDto) {
+    const { severity, ...data } = dto;
+    return this.prisma.escalationPolicy.upsert({ where: { severity }, create: { severity, ...data }, update: data });
+  }
+
+  listAlerts() {
+    return this.prisma.alert.findMany({
+      include: { incident: { select: { id: true, code: true, title: true, severity: true, status: true } }, policy: true },
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    });
+  }
+
+  async scanAlerts(actorId: string) {
+    const now = new Date();
+    const policies = await this.prisma.escalationPolicy.findMany({ where: { active: true } });
+    const created = [];
+    for (const policy of policies) {
+      const threshold = new Date(now.getTime() - policy.alertAfterMinutes * 60_000);
+      const incidents = await this.prisma.incident.findMany({ where: { severity: policy.severity, status: { in: activeStatuses }, acknowledgedAt: null, openedAt: { lte: threshold } } });
+      for (const incident of incidents) {
+        const existing = await this.prisma.alert.findUnique({ where: { incidentId_policyId: { incidentId: incident.id, policyId: policy.id } } });
+        if (existing) continue;
+        const alert = await this.prisma.alert.create({ data: { incidentId: incident.id, policyId: policy.id, message: `Incidente ${incident.code} sem reconhecimento após ${policy.alertAfterMinutes} minuto(s).` } });
+        if (incident.escalationLevel < policy.targetLevel) await this.escalate(incident.id, { level: policy.targetLevel, reason: "Escalonamento automático por política de alerta." }, actorId);
+        await this.eventBus?.emit("incident.alert_created", { entityId: alert.id, incidentId: incident.id, policyId: policy.id, severity: incident.severity });
+        created.push(alert);
+      }
+    }
+    return { created: created.length, alerts: created };
+  }
+
+  async acknowledgeAlert(id: string, actorId: string) {
+    const alert = await this.prisma.alert.findUnique({ where: { id } });
+    if (!alert) throw new NotFoundException("Alerta não encontrado.");
+    const updated = await this.prisma.alert.update({ where: { id }, data: { status: "ACKNOWLEDGED", acknowledgedAt: new Date(), acknowledgedById: actorId } });
+    await this.eventBus?.emit("incident.alert_acknowledged", { entityId: id, incidentId: alert.incidentId, actorId });
     return updated;
   }
 }

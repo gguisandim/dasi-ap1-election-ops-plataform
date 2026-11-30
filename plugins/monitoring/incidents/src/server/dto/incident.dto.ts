@@ -83,3 +83,10 @@ export class UpdateIncidentCategoryDto {
   @IsString() @Length(3, 500) @IsOptional() description?: string;
   @IsBoolean() @IsOptional() active?: boolean;
 }
+
+export class UpsertEscalationPolicyDto {
+  @IsEnum(IncidentSeverity) severity!: IncidentSeverity;
+  @Type(() => Number) @IsInt() @Min(1) @Max(10080) alertAfterMinutes!: number;
+  @Type(() => Number) @IsInt() @Min(1) @Max(3) targetLevel!: number;
+  @IsBoolean() @IsOptional() active?: boolean;
+}

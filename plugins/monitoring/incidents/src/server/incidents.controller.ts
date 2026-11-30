@@ -13,6 +13,7 @@ import {
   EscalateIncidentDto,
   UpdateIncidentCategoryDto,
   UpdateIncidentDto,
+  UpsertEscalationPolicyDto,
 } from "./dto/incident.dto";
 import { IncidentsService } from "./incidents.service";
 
@@ -32,6 +33,15 @@ export class IncidentsController {
 
   @Get("categories")
   categories() { return this.service.listCategories(); }
+
+  @Get("alerts") alerts() { return this.service.listAlerts(); }
+  @Permissions(PERMISSIONS.incidents.update)
+  @Post("alerts/scan") scanAlerts(@Req() request: AuthenticatedRequest) { return this.service.scanAlerts(request.user.id); }
+  @Permissions(PERMISSIONS.incidents.update)
+  @Post("alerts/:id/acknowledge") acknowledgeAlert(@Param("id") id: string, @Req() request: AuthenticatedRequest) { return this.service.acknowledgeAlert(id, request.user.id); }
+  @Get("escalation-policies") policies() { return this.service.listEscalationPolicies(); }
+  @Permissions(PERMISSIONS.incidents.update)
+  @Post("escalation-policies") upsertPolicy(@Body() dto: UpsertEscalationPolicyDto) { return this.service.upsertEscalationPolicy(dto); }
 
   @Permissions(PERMISSIONS.incidents.update)
   @Post("categories")

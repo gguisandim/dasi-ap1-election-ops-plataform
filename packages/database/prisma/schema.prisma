@@ -975,6 +975,7 @@ model Incident {
   resourceRequests           ResourceRequest[]
   postmortems                Postmortem[]                @relation("PostmortemPrimaryIncident")
   postmortemRelatedIncidents PostmortemRelatedIncident[]
+  alerts                     Alert[]
 
   @@index([electionId, status])
   @@index([electoralZoneId, status])
@@ -984,6 +985,33 @@ model Incident {
   @@index([status, escalationLevel, slaDeadline])
   @@index([assetId])
   @@index([simulationId])
+}
+
+model EscalationPolicy {
+  id               String           @id @default(cuid())
+  severity         IncidentSeverity @unique
+  alertAfterMinutes Int
+  targetLevel      Int
+  active           Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  alerts           Alert[]
+}
+
+model Alert {
+  id               String           @id @default(cuid())
+  incidentId       String
+  policyId         String
+  status           String           @default("OPEN")
+  message          String
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  createdAt        DateTime         @default(now())
+  incident         Incident         @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  policy           EscalationPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
+
+  @@unique([incidentId, policyId])
+  @@index([status, createdAt])
 }
 
 model IncidentEvent {

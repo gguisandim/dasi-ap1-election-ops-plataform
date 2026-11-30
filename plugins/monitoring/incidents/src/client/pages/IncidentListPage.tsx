@@ -42,6 +42,7 @@ export function IncidentListPage() {
         <Card><span>Em atendimento</span><strong>{dashboard.data.inProgress}</strong></Card>
         <Card><span>Resolvidos hoje</span><strong>{dashboard.data.resolvedToday}</strong></Card>
         <Card><span>SLA vencido</span><strong>{dashboard.data.slaOverdue}</strong></Card>
+        <Card><span>Alertas abertos</span><strong>{dashboard.data.openAlerts}</strong></Card>
       </div>}
       <IncidentFilters value={filters} categories={categories} onChange={setFilters} />
       {loading && <Loading label="Carregando incidentes…" />}
