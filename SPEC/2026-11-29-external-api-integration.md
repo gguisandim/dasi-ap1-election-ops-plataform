@@ -1,7 +1,7 @@
 ---
 Title: Integração com API Externa Nacional
 Domain: integrations/external-api
-Status: approved
+Status: implemented
 SPEC Gate: UPDATE_SPEC
 ---
 
@@ -92,10 +92,10 @@ qualquer dado.
   10.000 registros, sem chamada de rede real.
 
 ## Critérios de Aceitação
-- [ ] Migração e modelos Prisma criados e `db:generate` executado.
-- [ ] Serviço de sync, cliente HTTP e worker implementados e testados.
-- [ ] API de registros, logs, disparo e retry funcional e autorizada.
-- [ ] UI de operação e detalhes registrada no shell, com estados explícitos.
-- [ ] Testes de carga com 10.000 registros aprovados sem rede externa.
-- [ ] Eventos de conclusão/falha tipados e sem segredos.
-- [ ] Documentação de configuração, operação e limites atualizada.
+- [x] Migração e modelos Prisma criados e `db:generate` executado.
+- [x] Serviço de sync, cliente HTTP e worker implementados e testados.
+- [x] API de registros, logs, disparo e retry funcional e autorizada.
+- [x] UI de operação e detalhes registrada no shell, com estados explícitos.
+- [x] Testes de carga com 10.000 registros aprovados sem rede externa.
+- [x] Eventos de conclusão/falha tipados e sem segredos.
+- [x] Documentação de configuração, operação e limites atualizada.
