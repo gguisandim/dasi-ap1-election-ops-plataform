@@ -1,5 +1,58 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — gestão de mesários e convocações
+
+Base 5aa147c297a0e68a8201b6fe2408175b2c78aa3c e destino ca5458f54f1eb4ac08a2b66c52bfc32787bf3056. O cloc 2.12 registrou **24.666 linhas adicionadas, 225 modificadas e 20 removidas**, com acréscimo líquido de **24.646**. A meta de 100.000 linhas no recorte permanece pendente.
+
+`	ext
+github.com/AlDanial/cloc v 2.12  T=29.79 s (29.0 files/s, 3960.1 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          613           4314           2029          73420
+ modified                       72              0              1            134
+ added                         102           1174            125          22324
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           5            103              0            811
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             85              4            739
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           6            181            150            612
+ removed                         0              0              0              0
+JavaScript
+ same                            7            155             10            923
+ modified                        1              0              0              3
+ added                           1             20             16            180
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          675           5394           2543          83272
+ modified                       76              0              1            225
+ added                         114           1563            295          24666
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+`
+
 ## Medição de 2026-11-30 — integração da contingência ao develop
 
 Base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `178c55f5036baed4afbbeb8e42213ab2445ffa28`. O cloc 2.12 registrou **22.114 linhas adicionadas, 220 modificadas e 20 removidas**, com acréscimo líquido de **22.094**.
