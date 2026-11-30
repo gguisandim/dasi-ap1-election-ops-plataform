@@ -234,3 +234,11 @@ O schema deve representar no mínimo:
 - execução offline nesta primeira versão;
 - alteração do cadastro estrutural do local durante a vistoria;
 - substituição das bibliotecas e frameworks já aprovados pelo repositório.
+
+## Evidências e pendências de fechamento — reconciliação de 2026-11-29
+
+O domínio possui implementação versionada e validação integrada da API registrada em `e4bc08f` (2026-11-27). O [registro de execução](../docs/execution-issues/2026-11-17-vistoria-acessibilidade-locais.md) comprova aplicação das 27 migrations em PostgreSQL 17 descartável, seed, aplicação e reversão transacional do SQL da vistoria e fluxo Playwright contra a API real. Foram conferidos RBAC, autoaprovação rejeitada, evidências, impeditivos, revisão, nova submissão, aprovação, histórico persistido e resultado `APPROVED`/`FIT`.
+
+Essa evidência supera a pendência histórica de integração da API; não comprova, por si só, o aceite integral da interface do critério 8. Na árvore de trabalho observada em 2026-11-29 existem alterações de UI e um teste de interface ainda não commitados, provenientes de outra tarefa. Esses arquivos foram preservados e não foram incorporados a esta reconciliação documental.
+
+O status permanece `proposed`, com execução parcial comprovada, até que as alterações de interface tenham revisão, validação e fechamento rastreáveis. A existência de backend e E2E da API não deve ser apresentada como conclusão integral da SPEC, nem como ausência de implementação do domínio.

@@ -39,3 +39,11 @@ Validação estática concluída com checagem de tipos, ESLint e fronteiras de 3
 As duas rodadas consecutivas de aceite passaram com 31 de 31 cenários cada, em 50,6 s e 50,7 s. Ambas usaram o build atual, API e preview iniciados pelo Playwright e um banco PostgreSQL 16 separado, migrado e semeado. O comando de cada rodada foi `playwright test --retries=0`. O bloqueio de infraestrutura da revisão inicial foi resolvido para esta entrega.
 
 O contêiner descartável foi encerrado após as rodadas. A medição oficial voltou a funcionar fora do sandbox com cloc 2.12. [Registro da medição](../metrics/LOC-ap2.md)
+
+## Reconciliação documental em 2026-11-29
+
+O estado `approved` da SPEC não acompanhava o aceite técnico acima, registrado em `1609a5d`. Classificação: `SPEC_TRACEABILITY`, `RELATED_NON_BLOCKING` para a tarefa de relatório. A correção documental atualiza o estado para `implemented` e registra os resultados existentes; não declara execução nova de CI remoto ou de E2E nesta revisão.
+
+Parte 8 condicional: `NOT_CREATED`. A decisão de orquestração desta reconciliação não ativa Business Continuity: não foi demonstrado valor de domínio suficiente para cumprir todas as condições cumulativas, e LOC isoladamente não autoriza criar produto. A medição oficial no snapshot `bddde29`, cloc 2.12, tem 13.708 linhas adicionadas, 216 modificadas e 20 removidas, líquido 13.688; a meta continua pendente. Os requisitos e critérios condicionais permanecem preservados.
+
+Estado da divergência documental: `resolved`, com evidências no [relatório do período](../metrics/SPECs-e-LOC-desde-2026-11-27.md) e na seção de reconciliação da SPEC. O histórico anterior permanece como checkpoint de cada etapa.

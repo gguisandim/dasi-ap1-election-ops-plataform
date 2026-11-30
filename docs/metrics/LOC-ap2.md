@@ -1,5 +1,121 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medições de 2026-11-29 para o relatório desde 27 de novembro
+
+cloc **2.12**, destino fixo `bddde29c292e766846b43b5ccb1709f2af324a45`, duas execuções com exit code 0. O recorte por data é auxiliar e não substitui a métrica oficial da atividade. [Relatório de SPECs](SPECs-e-LOC-desde-2026-11-27.md).
+
+### Recorte incorporado desde 27 de novembro
+
+Base `bd29ba09f4fefdb60c7428fb68bd2efd366b7beb`, último commit first-parent anterior a 27/11/2026 00h00 UTC−03. Inclui todas as alterações das árvores, todos os autores e os merges incorporados desde então; não equivale à data original de escrita de cada linha. Working tree excluído. Resultado: **3.175 adicionadas, 149 modificadas, 31 removidas; líquido 3.144**.
+
+Comando real (entrypoint instalado em pasta ignorada):
+
+```powershell
+& ./node_modules/.cache/admin-validation-cloc/cloc-2.12.exe --git --git-diff-all --diff bd29ba09f4fefdb60c7428fb68bd2efd366b7beb bddde29c292e766846b43b5ccb1709f2af324a45 --exclude-dir=node_modules,vendor,dist,build,prompts --exclude-lang=Markdown,JSON,YAML,CSV,Text,SVG --not-match-f='(lock|\.min\.)'
+```
+
+```text
+github.com/AlDanial/cloc v 2.12  T=32.64 s (25.0 files/s, 3264.8 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          695           5140           2071          82529
+ modified                       40              0              1            149
+ added                           9            169             37           3150
+ removed                         0              5              0             31
+CSS
+ same                           31            418             48           4213
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             14           3458
+ modified                        1              0              0              0
+ added                           0              2              0             13
+ removed                         0              0              0              0
+SQL
+ same                           27            663            529           2515
+ modified                        0              0              0              0
+ added                           1              0              0             12
+ removed                         0              0              0              0
+JavaScript
+ same                            9            192             26           1101
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          766           6416           2688          93881
+ modified                       41              0              1            149
+ added                          10            171             37           3175
+ removed                         0              5              0             31
+-------------------------------------------------------------------------------
+```
+
+### Recorte oficial da atividade
+
+Base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c`, mesmo destino. Comando oficial do README, com o entrypoint local do cloc e esses hashes fixos. Resultado: **13.708 adicionadas, 216 modificadas, 20 removidas; líquido 13.688**. Não somar modificações às linhas novas. A meta de 100.000 permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=34.25 s (23.9 files/s, 3104.3 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          628           4438           2029          73426
+ modified                       57              0              1            128
+ added                          59            605             79          12274
+ removed                         0              5              0             20
+CSS
+ same                           27            366             48           3680
+ modified                        1              0              0              0
+ added                           3             52              0            533
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             47              4            417
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           3             95             83            309
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          692           5547           2543          83281
+ modified                       59              0              1            216
+ added                          66            819            182          13708
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-29 — conclusão de administração e trabalho
 
 Comando oficial do README executado com cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `e6519802cbb5a7cf6df37e5fc797c202b6626129`. Resultado real: **13.708 linhas de código adicionadas, 216 modificadas e 20 removidas**; acréscimo líquido **13.688**. Modificadas não são contadas como linhas novas. A meta de 100.000 linhas no recorte permanece pendente. Working tree e documentação de fechamento não integram a medição.

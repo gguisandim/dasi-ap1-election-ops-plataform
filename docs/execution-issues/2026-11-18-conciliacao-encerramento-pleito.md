@@ -121,3 +121,13 @@ Deviations: integração real/E2E não executados; falha global externa de repor
 ```
 
 Para a alteração documental de commits locais: `SPEC COMPLIANCE: PASS`, gate `UPDATE_SPEC`, SPEC `SPEC/2026-11-17-agent-orchestration-and-delivery-standard.md`, evidências `1ece6d4` e `804e4c6`. Guias ativos alinhados, diff revisado e rastreabilidade aprovada; nenhuma autorização de push foi inferida.
+
+## Reavaliação documental em 2026-11-29
+
+Os resultados anteriores desta página são checkpoints da retomada de novembro, não o estado final da conciliação. O commit `28136b4`, de 27/11, adicionou o fluxo `tests/e2e/flows/closure-reconciliation.spec.ts` e marcou a SPEC como `implemented`. O cenário cria conciliação, detecta fontes reais, trata pendências e exceções, coleta assinaturas, submete, aprova e encerra com atores segregados, conferindo o histórico.
+
+O registro posterior `1609a5d`, em `docs/execution-issues/2026-11-27-platform-depth-integration-review.md`, comprova duas rodadas completas de 31/31 E2E em PostgreSQL 16 com as 27 migrations e seed. Essas rodadas incluem o fluxo de conciliação. O checkpoint global posterior desta sessão de administração (`bddde29`) registra 850 testes, tipos, lint, fronteiras e build aprovados.
+
+Assim, ISSUE-004 (falha global de reports) e ISSUE-005 (aplicação de migration e fluxo integrado ausentes) passam a `resolved` para os impedimentos descritos, com a evidência posterior citada. Isso não transforma testes com doubles em ensaios de duas transações concorrentes nem apaga o desvio histórico de anterioridade da SPEC ou as limitações de modelos. A cronologia original permanece preservada.
+
+Classificação nesta tarefa de relatório: `RELATED_NON_BLOCKING`. Evidências e classificação atual da entrega constam no [relatório desde 27/11](../metrics/SPECs-e-LOC-desde-2026-11-27.md).
