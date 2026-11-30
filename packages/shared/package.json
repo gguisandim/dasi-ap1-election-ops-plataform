@@ -9,6 +9,7 @@
     "./auth": "./src/auth.ts",
     "./command-center": "./src/command-center.ts",
     "./common": "./src/common.ts",
+    "./contingency": "./src/contingency.ts",
     "./correlation": "./src/correlation.ts",
     "./communications": "./src/communications.ts",
     "./elections": "./src/elections.ts",
@@ -35,6 +36,9 @@
       ],
       "common": [
         "src/common.ts"
+      ],
+      "contingency": [
+        "src/contingency.ts"
       ],
       "correlation": [
         "src/correlation.ts"

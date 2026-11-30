@@ -1053,6 +1053,7 @@ model AssetReservation {
   updatedAt                   DateTime                     @updatedAt
   asset                       Asset                        @relation(fields: [assetId], references: [id], onDelete: Cascade)
   resourceRequestFulfillments ResourceRequestFulfillment[]
+  contingencyAllocation      ReserveUrnaAllocation?
 
   @@index([assetId, status])
   @@index([startsAt, endsAt])
@@ -3865,4 +3866,190 @@ model ClosureReconciliationHistory {
 
   @@index([reconciliationId, createdAt])
   @@index([action, createdAt])
+}
+
+enum ContingencyFailureType {
+  POWER
+  HARDWARE
+  SEAL
+  SUPPLY
+  SOFTWARE
+  OTHER
+}
+
+enum ContingencySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ContingencyStatus {
+  OPEN
+  TRIAGED
+  DISPATCHED
+  SWAPPED
+  RESTORED
+  CLOSED
+  CANCELLED
+}
+
+enum ContingencyDecision {
+  REPLACE_URNA
+  RESUPPLY
+  REPAIR_IN_PLACE
+  OTHER
+}
+
+enum CriticalSupplyMovementKind {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model ContingencyCall {
+  id                 String                   @id @default(cuid())
+  code               String                   @unique
+  electionId         String
+  electoralZoneId    String
+  pollingPlaceId     String
+  pollingSectionId   String
+  incidentId         String?
+  failureType        ContingencyFailureType
+  severity           ContingencySeverity
+  status             ContingencyStatus        @default(OPEN)
+  decision           ContingencyDecision?
+  description        String                   @db.Text
+  triageNotes        String?                  @db.Text
+  reportedById       String?
+  reportedAt         DateTime                 @default(now())
+  triagedById        String?
+  triagedAt          DateTime?
+  dispatchNotes      String?                  @db.Text
+  dispatchedAt       DateTime?
+  swappedAt          DateTime?
+  restoredById       String?
+  restoredAt         DateTime?
+  restorationNotes   String?                  @db.Text
+  closedById         String?
+  closedAt           DateTime?
+  cancelledById      String?
+  cancelledAt        DateTime?
+  cancellationReason String?                  @db.Text
+  slaDeadline        DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  allocations        ReserveUrnaAllocation[]
+  swaps              UrnaSwap[]
+  supplyMovements    CriticalSupplyMovement[]
+  act                ContingencyAct?
+
+  @@index([electionId, status])
+  @@index([pollingSectionId, status])
+  @@index([severity, status])
+  @@index([slaDeadline, status])
+  @@index([status, reportedAt])
+}
+
+model ReserveUrnaAllocation {
+  id            String          @id @default(cuid())
+  callId        String
+  assetId       String
+  reservationId String          @unique
+  reservedById  String
+  allocatedAt   DateTime        @default(now())
+  releasedAt    DateTime?
+  releaseReason String?
+  call          ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+  reservation   AssetReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@unique([callId, assetId])
+  @@index([assetId, releasedAt])
+  @@index([callId, releasedAt])
+}
+
+model UrnaSwap {
+  id               String          @id @default(cuid())
+  callId           String
+  fromAssetId      String
+  toAssetId        String
+  fromSerialNumber String?
+  toSerialNumber   String?
+  brokenSealNumber String
+  newSealNumber    String
+  mrTransferred    Boolean         @default(false)
+  mrTransferNotes  String?         @db.Text
+  performedById    String
+  performedAt      DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+  call             ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, performedAt])
+  @@index([fromAssetId])
+  @@index([toAssetId])
+}
+
+model CriticalSupply {
+  id        String                   @id @default(cuid())
+  key       String                   @unique
+  name      String
+  unit      String
+  active    Boolean                  @default(true)
+  createdAt DateTime                 @default(now())
+  updatedAt DateTime                 @updatedAt
+  stocks    CriticalSupplyStock[]
+  movements CriticalSupplyMovement[]
+
+  @@index([active, name])
+}
+
+model CriticalSupplyStock {
+  id              String                   @id @default(cuid())
+  supplyId        String
+  scopeKey        String
+  electoralZoneId String?
+  pollingPlaceId  String?
+  quantity        Int                      @default(0)
+  minimumQuantity Int                      @default(0)
+  updatedAt       DateTime                 @updatedAt
+  supply          CriticalSupply           @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  movements       CriticalSupplyMovement[]
+
+  @@unique([supplyId, scopeKey])
+  @@index([supplyId, quantity])
+  @@index([scopeKey])
+}
+
+model CriticalSupplyMovement {
+  id           String                     @id @default(cuid())
+  supplyId     String
+  stockId      String?
+  callId       String?
+  kind         CriticalSupplyMovementKind
+  quantity     Int
+  balanceAfter Int
+  reason       String
+  actorId      String
+  createdAt    DateTime                   @default(now())
+  supply       CriticalSupply             @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  stock        CriticalSupplyStock?       @relation(fields: [stockId], references: [id], onDelete: SetNull)
+  call         ContingencyCall?           @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([supplyId, createdAt])
+  @@index([stockId, createdAt])
+  @@index([callId])
+}
+
+model ContingencyAct {
+  id         String          @id @default(cuid())
+  callId     String          @unique
+  summary    String          @db.Text
+  decisions  String          @db.Text
+  signers    Json
+  closedById String
+  closedAt   DateTime
+  createdAt  DateTime        @default(now())
+  call       ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([closedAt])
 }

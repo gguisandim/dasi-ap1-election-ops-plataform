@@ -3,7 +3,8 @@ import { DatabaseModule } from "@eops/database";
 import { HealthController } from "./health.controller";
 import { EventBusModule } from "@eops/event-bus";
 import { ReportsModule } from "@eops/plugin-reports/server";
-import { InventoryModule } from "@eops/plugin-inventory/server";
+import { InventoryModule, InventoryService } from "@eops/plugin-inventory/server";
+import { ContingencySuppliesModule } from "@eops/plugin-contingency-supplies/server";
 import { RoutesModule } from "@eops/plugin-routes/server";
 import { IncidentsModule } from "@eops/plugin-incidents/server";
 import { TransmissionModule } from "@eops/plugin-transmission/server";
@@ -41,6 +42,7 @@ import { PostmortemsModule } from "@eops/plugin-postmortems/server";
     PollingSectionsModule,
     IncidentsModule,
     InventoryModule,
+    ContingencySuppliesModule.register(InventoryModule, InventoryService),
     AccessControlModule,
     AuditModule,
     NotificationsModule,

@@ -47,6 +47,155 @@ const closedReservationStatuses: AssetReservationStatus[] = [
 export class InventoryService {
   constructor(private readonly prisma: PrismaService, private readonly eventBus?: EventBus) {}
 
+  async reserveContingencyUrna(
+    tx: Prisma.TransactionClient,
+    input: { assetId: string; zoneId: string; callCode: string; actorId: string },
+  ): Promise<string> {
+    await tx.$queryRaw`SELECT "id" FROM "Asset" WHERE "id" = ${input.assetId} FOR UPDATE`;
+    const now = new Date();
+    const asset = await tx.asset.findUnique({
+      where: { id: input.assetId },
+      include: { type: true },
+    });
+    if (!asset || asset.type.key !== "VOTING_MACHINE") {
+      throw new BadRequestException("Urna reserva inválida.");
+    }
+    if (
+      asset.status !== AssetStatus.AVAILABLE ||
+      unavailableConditions.includes(asset.condition) ||
+      (asset.electoralZoneId !== null && asset.electoralZoneId !== input.zoneId)
+    ) {
+      throw new ConflictException("A urna reserva está indisponível para esta zona.");
+    }
+    const [reservation, maintenance, custody] = await Promise.all([
+      tx.assetReservation.findFirst({
+        where: {
+          assetId: asset.id,
+          status: { in: [AssetReservationStatus.APPROVED, AssetReservationStatus.REQUESTED] },
+          endsAt: { gt: now },
+        },
+      }),
+      tx.assetMaintenance.findFirst({
+        where: { assetId: asset.id, status: { in: activeMaintenance } },
+      }),
+      tx.assetAssignment.findFirst({
+        where: { assetId: asset.id, kind: AssetAssignmentKind.CUSTODY, endedAt: null },
+      }),
+    ]);
+    if (reservation || maintenance || custody) {
+      throw new ConflictException("A urna já possui uma reserva ou impedimento no inventário.");
+    }
+    const hold = await tx.assetReservation.create({
+      data: {
+        assetId: asset.id,
+        requesterId: input.actorId,
+        requesterName: "Operação de contingência",
+        purpose: `Contingência ${input.callCode}`,
+        startsAt: now,
+        endsAt: new Date("9999-12-31T00:00:00.000Z"),
+        status: AssetReservationStatus.APPROVED,
+        createdById: input.actorId,
+        approvedById: input.actorId,
+        approvedAt: now,
+      },
+      select: { id: true },
+    });
+    return hold.id;
+  }
+
+  async swapContingencyUrnas(
+    tx: Prisma.TransactionClient,
+    input: {
+      fromAssetId: string;
+      toAssetId: string;
+      reservationId: string;
+      pollingPlaceId: string;
+      callCode: string;
+      actorId: string;
+    },
+  ): Promise<{ fromSerialNumber: string | null; toSerialNumber: string | null }> {
+    const assetIds = [input.fromAssetId, input.toAssetId];
+    await tx.$queryRaw`SELECT "id" FROM "Asset" WHERE "id" IN (${Prisma.join(assetIds)}) ORDER BY "id" FOR UPDATE`;
+    const [place, assets, reservation] = await Promise.all([
+      tx.pollingPlace.findUniqueOrThrow({ where: { id: input.pollingPlaceId } }),
+      tx.asset.findMany({ where: { id: { in: assetIds } }, include: includeLocation }),
+      tx.assetReservation.findUnique({ where: { id: input.reservationId } }),
+    ]);
+    const titular = assets.find((asset) => asset.id === input.fromAssetId);
+    const reserve = assets.find((asset) => asset.id === input.toAssetId);
+    if (titular?.type.key !== "VOTING_MACHINE" || titular.pollingPlaceId !== place.id) {
+      throw new BadRequestException("A urna titular deve pertencer ao local de votação do chamado.");
+    }
+    if (
+      reserve?.type.key !== "VOTING_MACHINE" ||
+      reserve.status !== AssetStatus.AVAILABLE ||
+      unavailableConditions.includes(reserve.condition) ||
+      reservation?.assetId !== reserve.id ||
+      reservation.status !== AssetReservationStatus.APPROVED
+    ) {
+      throw new ConflictException("A urna reserva não está disponível para a troca.");
+    }
+    const now = new Date();
+    await tx.assetAssignment.updateMany({
+      where: { assetId: { in: assetIds }, kind: AssetAssignmentKind.ALLOCATION, endedAt: null },
+      data: { endedAt: now },
+    });
+    await tx.asset.update({
+      where: { id: titular.id },
+      data: { status: AssetStatus.MAINTENANCE },
+    });
+    await tx.asset.update({
+      where: { id: reserve.id },
+      data: { status: AssetStatus.IN_USE, electoralZoneId: place.electoralZoneId, pollingPlaceId: place.id },
+    });
+    await tx.assetAssignment.create({
+      data: {
+        assetId: reserve.id,
+        kind: AssetAssignmentKind.ALLOCATION,
+        electoralZoneId: place.electoralZoneId,
+        pollingPlaceId: place.id,
+        assignedToId: input.actorId,
+        purpose: `Contingência ${input.callCode}`,
+      },
+    });
+    await tx.assetMovement.createMany({
+      data: [
+        { asset: titular, status: AssetStatus.MAINTENANCE },
+        { asset: reserve, status: AssetStatus.IN_USE },
+      ].map(({ asset, status }) => ({
+        assetId: asset.id,
+        fromZoneId: asset.electoralZoneId,
+        fromPollingPlaceId: asset.pollingPlaceId,
+        toZoneId: place.electoralZoneId,
+        toPollingPlaceId: place.id,
+        originLabel: asset.pollingPlace?.name ?? (asset.electoralZone ? `Zona ${asset.electoralZone.number}` : "Depósito central"),
+        destinationLabel: place.name,
+        responsibleId: input.actorId,
+        responsibleName: "Operação de contingência",
+        reason: `Troca de urna no chamado ${input.callCode}.`,
+        statusBefore: asset.status,
+        statusAfter: status,
+        movedAt: now,
+      })),
+    });
+    await tx.assetReservation.update({
+      where: { id: reservation.id },
+      data: { status: AssetReservationStatus.FULFILLED, fulfilledAt: now },
+    });
+    return { fromSerialNumber: titular.serialNumber, toSerialNumber: reserve.serialNumber };
+  }
+
+  async releaseContingencyReservations(
+    tx: Prisma.TransactionClient,
+    reservationIds: string[],
+    releasedAt: Date,
+  ): Promise<void> {
+    await tx.assetReservation.updateMany({
+      where: { id: { in: reservationIds }, status: AssetReservationStatus.APPROVED },
+      data: { status: AssetReservationStatus.CANCELLED, cancelledAt: releasedAt },
+    });
+  }
+
   private where(query: AssetQueryDto): Prisma.AssetWhereInput {
     return {
       typeId: query.typeId,

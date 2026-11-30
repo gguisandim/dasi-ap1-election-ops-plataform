@@ -63,6 +63,14 @@ export const PERMISSIONS = {
     approve: "resource-requests.approve",
     fulfill: "resource-requests.fulfill",
   },
+  contingency: {
+    read: "contingency.read",
+    create: "contingency.create",
+    triage: "contingency.triage",
+    dispatch: "contingency.dispatch",
+    close: "contingency.close",
+    supplies: "contingency.supplies.manage",
+  },
   postmortems: {
     read: "postmortems.read",
     manage: "postmortems.manage",
@@ -164,6 +172,13 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.resourceRequests.manage,
   PERMISSIONS.resourceRequests.approve,
   PERMISSIONS.resourceRequests.fulfill,
+
+  PERMISSIONS.contingency.read,
+  PERMISSIONS.contingency.create,
+  PERMISSIONS.contingency.triage,
+  PERMISSIONS.contingency.dispatch,
+  PERMISSIONS.contingency.close,
+  PERMISSIONS.contingency.supplies,
 
   PERMISSIONS.postmortems.read,
   PERMISSIONS.postmortems.manage,
