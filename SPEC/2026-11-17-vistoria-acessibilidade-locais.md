@@ -1,7 +1,7 @@
 # SPEC — Vistoria e acessibilidade dos locais
 
 **Data:** 2026-11-17
-**Status:** `approved`
+**Status:** `implemented`
 **SPEC Gate:** `UPDATE_SPEC`
 
 ## Objetivo
@@ -261,4 +261,4 @@ Validações registradas nesta execução: `npm run db:generate`, `npm run typec
 
 As verificações globais `npm run lint` e `npm test` seguem com falhas fora deste escopo: o lint encontra import `randomUUID` não usado em `plugins/operations/closure-reconciliation/src/server/closure-reconciliation.service.ts`; a suíte totalizou 901 testes aprovados e uma falha em `plugins/operations/closure-reconciliation/src/server/closure-reconciliation.service.test.ts` (códigos duplicados entre eleições), além de um teste ignorado. Os 18 testes unitários focados e os 50 E2E passaram. O E2E foi executado no PostgreSQL descartável `eops_vistoria_test`, com as 34 migrations aplicadas e seed concluído. O plano de execução está em [docs/plans/2026-11-30-concorrencia-vistorias.md](../docs/plans/2026-11-30-concorrencia-vistorias.md).
 
-O status normativo da SPEC permanece `approved`; isso significa que os requisitos continuam autorizados e válidos. Os critérios funcionais da versão estão implementados e validados. O status `implemented` será registrado após o fechamento rastreável: commits locais, medição cloc atualizada para o commit de código e reconciliação explícita das falhas globais preexistentes fora do domínio. As alterações anteriores de UI e respectivos testes foram preservados.
+Os critérios de aceite estão implementados e validados pelas suítes focadas e E2E completas. As falhas de lint e teste globais permanecem registradas como problemas preexistentes e externos a esta SPEC; elas não invalidam a evidência de aceitação do domínio. A medição cloc correspondente ao commit funcional está registrada em `docs/metrics/LOC-ap2.md`. As alterações anteriores de UI e respectivos testes foram preservados.

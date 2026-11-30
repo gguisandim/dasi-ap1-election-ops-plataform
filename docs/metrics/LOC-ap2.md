@@ -1,5 +1,111 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — implementação versionada de vistorias
+
+O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `6781c6ad822e550208139828e721fb9f51414aaf`. A árvore de trabalho não integra esta medição. O recorte tem **25.138 linhas adicionadas, 227 modificadas e 20 removidas**, com acréscimo líquido de **25.118**. A meta de 100.000 linhas permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=24.56 s (35.6 files/s, 4824.8 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          610           4290           2029          73418
+ modified                       75              0              1            136
+ added                         108           1203            127          22655
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           5            103              0            821
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             99              4            834
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           9            181            150            648
+ removed                         0              0              0              0
+JavaScript
+ same                            7            155             10            923
+ modified                        1              0              0              3
+ added                           1             20             16            180
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          672           5370           2543          83270
+ modified                       79              0              1            227
+ added                         123           1606            297          25138
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
+## Medição de 2026-11-30 — revisão de vistorias (HEAD inicial)
+
+O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `bb6e147`. A árvore de trabalho não integra esta medição. O recorte tem **25.010 linhas adicionadas, 227 modificadas e 20 removidas**, com acréscimo líquido de **24.990**. A meta de 100.000 linhas permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=32.78 s (26.6 files/s, 3610.7 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          610           4290           2029          73418
+ modified                       75              0              1            136
+ added                         108           1202            125          22529
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           5            103              0            821
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             99              4            833
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           8            181            150            647
+ removed                         0              0              0              0
+JavaScript
+ same                            7            155             10            923
+ modified                        1              0              0              3
+ added                           1             20             16            180
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          672           5370           2543          83270
+ modified                       79              0              1            227
+ added                         122           1605            295          25010
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-30 — data warehouse analítico
 
 O comando oficial foi executado com cloc 2.12 no destino
