@@ -14,7 +14,20 @@ interface ContingencyCallEventScope {
   status: string;
 }
 
+interface IncidentTicketEventPayload {
+  entityId: string;
+  ticketId: string;
+  incidentId: string;
+  title: string;
+  status: string;
+  priority: string;
+  actorId: string;
+}
+
 export interface DomainEventMap {
+  "ticket.created": IncidentTicketEventPayload;
+  "ticket.updated": IncidentTicketEventPayload;
+  "ticket.closed": IncidentTicketEventPayload;
   "incident.alert_created": { entityId: string; incidentId: string; policyId: string; severity: string; };
   "incident.alert_acknowledged": { entityId: string; incidentId: string; actorId: string; };
   "incident.created": {
@@ -1865,7 +1878,7 @@ export function requiredPermissionForEvent(
     (item) => item.eventName === name,
   );
   if (configured?.requiredPermission) return configured.requiredPermission;
-  if (name.startsWith("incident.")) return "incidents.read";
+  if (name.startsWith("incident.") || name.startsWith("ticket.")) return "incidents.read";
   if (name.startsWith("asset.")) return "inventory.read";
   if (name.startsWith("transmission.")) return "transmission.read";
   if (name.startsWith("simulation.")) return "simulation.read";

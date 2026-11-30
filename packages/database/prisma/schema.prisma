@@ -933,6 +933,7 @@ model IncidentCategory {
 }
 
 model Incident {
+  tickets                    IncidentTicket[]
   id                         String                      @id @default(cuid())
   code                       String                      @unique
   title                      String
@@ -985,6 +986,66 @@ model Incident {
   @@index([status, escalationLevel, slaDeadline])
   @@index([assetId])
   @@index([simulationId])
+}
+
+enum IncidentTicketStatus {
+  OPEN
+  TRIAGED
+  ESCALATED
+  CLOSED
+}
+
+model IncidentTicket {
+  id               String @id @default(cuid())
+  incidentId       String
+  title            String
+  description      String
+  priority         IncidentSeverity
+  status           IncidentTicketStatus @default(OPEN)
+  assignedToName   String?
+  escalationLevel Int @default(0)
+  createdById      String
+  closureReason   String?
+  closedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  incident        Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  escalationSteps EscalationStep[]
+  communications  CommunicationLog[]
+
+  @@index([status, priority, createdAt])
+  @@index([incidentId])
+}
+
+model EscalationStep {
+  id        String @id @default(cuid())
+  ticketId  String
+  level     Int
+  reason    String
+  actorId   String
+  createdAt DateTime @default(now())
+  ticket    IncidentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, level])
+}
+
+model CommunicationLog {
+  id            String @id @default(cuid())
+  ticketId      String
+  eventType     String
+  channel       String
+  status        String @default("PENDING")
+  attempts      Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError     String?
+  payload       Json
+  sentAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  ticket        IncidentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([ticketId, createdAt])
 }
 
 model EscalationPolicy {
