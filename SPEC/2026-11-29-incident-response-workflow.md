@@ -29,8 +29,8 @@ Especificação para um workflow completo de resposta a incidentes que inclui tr
   ações permitidas.
 - `PATCH /incidents/tickets/:id` permite triagem, atribuição ou escalonamento.
 - `POST /incidents/tickets/:id/close` fecha o ticket com motivo obrigatório.
-- Leitura requer `incidents.read`; criação requer `incidents.create`; edição,
-  escalonamento e fechamento requerem `incidents.update`.
+- Leitura requer `incidents.read`; criação requer `incidents.create`; edição e
+  escalonamento requerem `incidents.update`; fechamento requer `incidents.close`.
 
 ## Entrega de comunicações
 
