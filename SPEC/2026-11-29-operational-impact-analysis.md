@@ -247,10 +247,10 @@ A Central de Comando deve oferecer um link visível para a nova página.
 
 ## Evidência da implementação
 
-- Implementação e testes no commit `4723e43`.
+- Implementação e testes no commit `a5ae86e`.
 - `npm run check:boundaries` passou com 38 workspaces sem imports internos cruzados.
 - `npm run typecheck`, `npm run lint` e `npm run build` passaram.
-- `npm test` passou com 81 arquivos e 854 testes, incluindo 9 testes do serviço de impacto e 3 testes do contrato compartilhado.
+- `npm test` passou com 81 arquivos e 862 testes, incluindo 9 testes do serviço de impacto e 3 testes do contrato compartilhado.
 - E2E não executado: a API em `http://127.0.0.1:3001` não estava disponível no ambiente local. Pendência de execução com aplicação e banco inicializados.
 
 ## Fora de escopo
