@@ -335,6 +335,7 @@ export class PollingPlaceInspectionsService {
       },
       update: { active: true, removedAt: null, userNameSnapshot: u.name },
     });
+    await this.prisma.pollingPlaceInspection.update({ where: { id }, data: { updatedAt: new Date() } });
     await this.hist(id, "ASSIGNEE_ADDED", actorId, "Responsável atribuído");
     return this.get(id);
   }
@@ -408,6 +409,11 @@ export class PollingPlaceInspectionsService {
       throw new BadRequestException("Resposta não conforme exige observação");
     if (d.answer === Answer.NOT_APPLICABLE && !d.justification)
       throw new BadRequestException("Não aplicável exige justificativa");
+    const claimed = await this.prisma.pollingPlaceInspection.updateMany({
+      where: { id, updatedAt: x.updatedAt },
+      data: { updatedAt: new Date() },
+    });
+    if (!claimed.count) throw new ConflictException("Vistoria alterada por outro usuário");
     const r = await this.prisma.pollingPlaceInspectionResponse.findFirst({
       where: { id: rid, inspectionId: id },
     });
@@ -618,7 +624,7 @@ export class PollingPlaceInspectionsService {
       throw new BadRequestException("Aptidão explícita obrigatória");
     if (x.findings.some((f) => f.blocking && open.includes(f.status)))
       throw new BadRequestException(
-        "Pendência impeditiva aberta bloqueia aprovação",
+        "Pendência impeditiva aberta",
       );
     if (
       d.fitness === Fitness.FIT &&
