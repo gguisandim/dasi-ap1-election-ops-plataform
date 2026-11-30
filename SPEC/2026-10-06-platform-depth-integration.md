@@ -2,7 +2,7 @@
 
 ## Status
 
-`approved`
+`implemented`
 
 ## Contexto
 
@@ -960,6 +960,7 @@ mapa categoria → permissão de leitura exigida:
   runbook               → knowledge.read
   risk                  → risks.read
   user                  → users.read
+  access                → users.read
   election              → elections.read
   command_center        → command-center.read
   simulation            → simulation.read
@@ -1352,3 +1353,11 @@ Nenhum arquivo é criado apenas para aumentar a contagem. Se a meta não for ati
 # Rastreabilidade
 
 Os commits desta fase usam escopo do plugin ou domínio afetado e os trailers de `docs/COMMIT-GUIDE.md`, apontando para este arquivo.
+
+# Reconciliação documental de conclusão — 2026-11-29
+
+O status foi conciliado com a entrega já validada em `1609a5d`, sem nova implementação ou alteração dos requisitos. O [registro de execução](../docs/execution-issues/2026-11-27-platform-depth-integration-review.md) documenta 830 testes unitários aprovados, tipos, lint, fronteiras e build, além de duas rodadas consecutivas de 31/31 cenários E2E em PostgreSQL 16 isolado, com 27 migrations e seed. O [plano da fase](../docs/plans/2026-11-27-platform-depth-integration.md) e a configuração `.github/workflows/ci.yml` registram a execução local e a infraestrutura de CI; a presença da configuração não é apresentada como evidência de uma execução remota nova nesta revisão.
+
+Business Continuity: `NOT_CREATED`. Decisão do orquestrador na reconciliação de 2026-11-29: as seis condições da Parte 8 são cumulativas e não estão todas comprovadas; em particular, não há aceite explícito que confirme o valor e a ativação desse domínio (condição 5). A medição oficial com cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `bddde29c292e766846b43b5ccb1709f2af324a45`, apresenta 13.708 linhas adicionadas, 216 modificadas e 20 removidas, com acréscimo líquido de 13.688. A meta de 100.000 linhas permanece pendente; esta métrica não dispensa o plugin por ter atingido a meta nem autoriza sua criação apenas para elevar LOC. Os critérios condicionais permanecem preservados, e a decisão pode ser reavaliada quando houver evidência das condições restantes.
+
+O fechamento abrange o núcleo obrigatório e a decisão explícita sobre o escopo condicional. A mudança posterior do mapa administrativo de auditoria foi especificada e validada em `5dcf85b` e `7f9c8f7`, com evidências na SPEC de administração.

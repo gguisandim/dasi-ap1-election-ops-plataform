@@ -100,9 +100,30 @@
 .borderWarning { border-left-color: var(--status-warning); }
 .wallboardFooter { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 12px; }
 
+.impactEntity { margin-bottom: 16px; }
+.impactEntityHeader { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+.impactEntityHeader h2 { margin: 6px 0 4px; }
+.impactEntityHeader p { margin: 0; }
+.impactBadges { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.impactReason { margin: 14px 0 0; padding: 10px 12px; color: var(--status-warning); background: var(--bg-surface-elevated); border: 1px solid #6f5a2a; border-radius: var(--radius-sm); font-size: 13px; }
+.impactSummary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.impactSummary span { color: var(--text-secondary); font-size: 12px; }
+.impactSummary strong { display: block; margin-top: 6px; font-size: 26px; font-variant-numeric: tabular-nums; }
+.impactList { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.impactItem { padding: 13px 15px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.impactItemMain { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.impactItemMain a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.impactItemMain a:hover { color: var(--status-info); }
+.impactItemMain p { margin: 5px 0 0; color: var(--text-secondary); font-size: 13px; }
+.impactRelations { display: flex; flex-wrap: wrap; gap: 7px; margin: 11px 0 0; padding: 0; list-style: none; }
+.impactRelation { display: inline-flex; flex-wrap: wrap; gap: 5px; padding: 4px 8px; color: var(--text-secondary); background: var(--bg-interactive); border: 1px solid var(--border-subtle); border-radius: 999px; font-size: 11px; }
+.impactRelation strong { color: var(--text-primary); font-weight: 600; }
+.impactRelation span { color: var(--text-muted); }
+
 @media (max-width: 1024px) {
   .layout, .healthBanner { grid-template-columns: 1fr; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
+  .impactSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .header { flex-direction: column; }
@@ -110,4 +131,7 @@
   .viewCard { grid-template-columns: 1fr; }
   .viewCardActions { justify-content: flex-start; }
   .deltaRow { grid-template-columns: minmax(0, 1fr) repeat(3, 60px); }
+  .impactSummary { grid-template-columns: 1fr; }
+  .impactEntityHeader, .impactItemMain { flex-direction: column; }
+  .impactBadges { justify-content: flex-start; }
 }

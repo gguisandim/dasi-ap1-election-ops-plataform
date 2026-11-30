@@ -126,6 +126,12 @@ open
 
 Não encerrado. Referência cruzada com `docs/execution-issues/2026-10-04-workforce-operations-part-2.md` ISSUE-002; a condição é a mesma e continua presente.
 
+### Reavaliação em 2026-11-29 — validação isolada
+
+A pendência de aplicação e integração desta SPEC foi superada usando PostgreSQL 17 dedicado, container `eops-admin-validation-20261129`, acessível somente pela interface local na porta 55439. Foram copiadas para `node_modules/.cache/admin-validation-prisma` apenas as 28 migrations rastreadas por Git, preservando migrations locais de outras tarefas. `prisma migrate deploy` aplicou o histórico completo, incluindo `202610050001_administration_work_improvements`; `prisma migrate status` retornou `Database schema is up to date!`; `npm.cmd run db:seed` concluiu com 1 pleito, 4 zonas, 32 locais e 208 seções.
+
+Estado reavaliado: `partially-resolved`. A aplicação desta migration em banco isolado está comprovada. O banco remoto compartilhado não foi alterado nem teve sua divergência histórica declarada resolvida. A comparação adicional do schema revelou somente diferenças no domínio de escalas, registradas separadamente em `2026-11-29-conclusao-administracao-trabalho.md` (fora do escopo). Resultados de E2E e gates desta entrega serão registrados no relatório de conclusão.
+
 ---
 
 ## ISSUE-003

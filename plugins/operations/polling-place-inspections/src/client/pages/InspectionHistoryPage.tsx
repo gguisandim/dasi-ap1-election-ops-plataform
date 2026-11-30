@@ -25,6 +25,7 @@ export function InspectionHistoryPage() {
               {state.data.map((x) => (
                 <li key={x.id}>
                   <strong>{x.action}</strong>
+                  {x.summary && <p>{x.summary}</p>}
                   <span>
                     {new Date(x.createdAt).toLocaleString("pt-BR")} · ator{" "}
                     {x.actorId}

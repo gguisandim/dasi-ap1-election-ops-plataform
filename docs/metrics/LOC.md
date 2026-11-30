@@ -11,18 +11,18 @@ Relatório gerado por `npm run loc:total` (`scripts/count-loc-total.mjs`). Não 
 
 ## Total atual
 
-- Data: 2026-11-27T04:47:44.908Z
-- Commit: `bd29ba0` (working tree com alterações)
-- Total: **94290 linhas de código em 808 arquivos**
-- Variação desde o checkpoint inicial: +10773
-- Variação desde o checkpoint anterior: +229
+- Data: 2026-11-30T04:42:36.498Z
+- Commit: `b060c0d`
+- Total: **98819 linhas de código em 823 arquivos**
+- Variação desde o checkpoint inicial: +15302
+- Variação desde o checkpoint anterior: +899
 
 | Linguagem | Arquivos | Linhas de código |
 | --- | --- | --- |
-| TypeScript | 736 | 82938 |
-| CSS | 31 | 4213 |
-| Prisma Schema | 1 | 3458 |
-| SQL | 27 | 2515 |
+| TypeScript | 749 | 87417 |
+| CSS | 31 | 4236 |
+| Prisma Schema | 1 | 3471 |
+| SQL | 29 | 2529 |
 | JavaScript | 9 | 1101 |
 | PowerShell | 3 | 53 |
 | HTML | 1 | 12 |
@@ -40,6 +40,8 @@ Relatório gerado por `npm run loc:total` (`scripts/count-loc-total.mjs`). Não 
 | 2026-11-25T00:42:13.185Z | `324a66c` | 94061 | 807 | +0 |
 | 2026-11-25T00:50:59.701Z | `dfd532f` | 94061 | 807 | +0 |
 | 2026-11-27T04:47:44.908Z | `bd29ba0` | 94290 | 808 | +229 |
+| 2026-11-29T05:55:55.726Z | `e0b9187` | 97920 | 820 | +3630 |
+| 2026-11-30T04:42:36.498Z | `b060c0d` | 98819 | 823 | +899 |
 
 ## Como medir
 

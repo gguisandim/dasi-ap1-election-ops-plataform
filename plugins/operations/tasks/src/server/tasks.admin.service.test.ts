@@ -91,3 +91,57 @@ describe("bulk update", () => {
     expect(eventBus.emit).toHaveBeenCalledWith("task.bulk_updated", expect.objectContaining({ count: 2, fields: ["priority", "assigneeId", "labels"] }));
   });
 });
+
+describe("integridade do pleito ao editar tarefas", () => {
+  function setup(overrides: Record<string, unknown> = {}) {
+    const current = {
+      id: "tarefa", title: "Conferência", electionId: "pleito-a", parentId: null,
+      electoralZoneId: null, pollingPlaceId: null, milestoneId: null,
+      status: TaskStatus.PENDING, priority: TaskPriority.MEDIUM, dueAt: null,
+      dependencies: [], subtasks: [], labels: [], ...overrides,
+    };
+    const tx = {
+      task: { update: vi.fn(), findUniqueOrThrow: vi.fn().mockResolvedValue(current) },
+      taskHistory: { create: vi.fn() },
+    };
+    const prisma = {
+      task: { findUnique: vi.fn().mockResolvedValue(current) },
+      election: { findUnique: vi.fn().mockResolvedValue({ id: "pleito-b" }) },
+      taskMilestone: { findUnique: vi.fn().mockResolvedValue({ id: "marco", electionId: "pleito-a" }) },
+      $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
+    };
+    const service = new TasksService(prisma as unknown as PrismaService, { emit: vi.fn() } as unknown as EventBus);
+    return { service, prisma, tx };
+  }
+
+  it("impede mover uma subtarefa para pleito diferente do pai", async () => {
+    const { service, prisma } = setup({ parentId: "pai", parent: { electionId: "pleito-a" } });
+    prisma.task.findUnique.mockResolvedValueOnce({
+      id: "filha", electionId: "pleito-a", parentId: "pai", parent: { electionId: "pleito-a" },
+      electoralZoneId: null, pollingPlaceId: null, dependencies: [], subtasks: [],
+    }).mockResolvedValue({ id: "pai", electionId: "pleito-a" });
+    await expect(service.updateTask("filha", { electionId: "pleito-b" }, "ator")).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("impede mover um pai para pleito diferente de suas subtarefas", async () => {
+    const { service, prisma } = setup({ subtasks: [{ id: "filha", electionId: "pleito-a", status: TaskStatus.DONE }] });
+    await expect(service.updateTask("tarefa", { electionId: "pleito-b" }, "ator")).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("revalida o marco existente quando somente o pleito muda", async () => {
+    const { service, prisma } = setup({ milestoneId: "marco" });
+    await expect(service.updateTask("tarefa", { electionId: "pleito-b" }, "ator")).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("permite trocar o pleito removendo o marco explicitamente em tarefa sem hierarquia", async () => {
+    const { service, prisma, tx } = setup({ milestoneId: "marco" });
+    await service.updateTask("tarefa", { electionId: "pleito-b", milestoneId: null }, "ator");
+    expect(prisma.taskMilestone.findUnique).not.toHaveBeenCalled();
+    expect(tx.task.update).toHaveBeenCalledWith({
+      where: { id: "tarefa" }, data: expect.objectContaining({ electionId: "pleito-b", milestoneId: null }),
+    });
+  });
+});

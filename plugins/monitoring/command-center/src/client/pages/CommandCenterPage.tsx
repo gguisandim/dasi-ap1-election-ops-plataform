@@ -116,6 +116,9 @@ export function CommandCenterPage() {
           <LinkButton secondary to="/command-center/attention">
             Todos os sinais
           </LinkButton>
+          <LinkButton secondary to="/command-center/impact">
+            Análise de impacto
+          </LinkButton>
           <LinkButton secondary to="/command-center/zones">
             Matriz de zonas
           </LinkButton>

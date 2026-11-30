@@ -124,6 +124,7 @@ export interface InspectionReview {
 export interface InspectionHistory {
   id: string;
   action: string;
+  summary?: string;
   details?: unknown;
   actorId: string;
   createdAt: string;
@@ -161,6 +162,7 @@ export interface PollingPlaceInspection {
 }
 export interface InspectionDashboard {
   total: number;
+  coverage: number;
   scheduled: number;
   inProgress: number;
   submitted: number;

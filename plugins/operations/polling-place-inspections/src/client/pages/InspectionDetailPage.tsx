@@ -293,6 +293,7 @@ function ResponseRow({
       {response.description && <p>{response.description}</p>}
       <div className={styles.responseControls}>
         <Select
+          aria-label={`Resposta: ${response.title}`}
           disabled={locked}
           value={a}
           onChange={(e) => setA(e.target.value as InspectionAnswer)}
@@ -308,12 +309,14 @@ function ResponseRow({
           value={o}
           onChange={(e) => setO(e.target.value)}
           placeholder="Observação"
+          aria-label={`Observação: ${response.title}`}
         />
         <Input
           disabled={locked}
           value={j}
           onChange={(e) => setJ(e.target.value)}
           placeholder="Justificativa"
+          aria-label={`Justificativa: ${response.title}`}
         />
         <Button disabled={locked} onClick={() => onSave(a, o, j)}>
           Salvar
@@ -358,6 +361,7 @@ function AssigneesEditor({
       ))}
       <div className={styles.inlineActions}>
         <Select
+          aria-label="Responsável"
           value={userId}
           onChange={(event) => setUserId(event.target.value)}
         >
@@ -369,6 +373,7 @@ function AssigneesEditor({
           ))}
         </Select>
         <Select
+          aria-label="Papel do responsável"
           value={role}
           onChange={(event) =>
             setRole(event.target.value as InspectionAssigneeRole)
@@ -415,6 +420,7 @@ function ReviewForm({
   return (
     <>
       <Select
+        aria-label="Aptidão da revisão"
         value={f}
         onChange={(e) => setF(e.target.value as InspectionFitness)}
       >
@@ -430,6 +436,7 @@ function ReviewForm({
         value={r}
         onChange={(e) => setR(e.target.value)}
         placeholder="Justificativa da revisão"
+        aria-label="Justificativa da revisão"
       />
       <Button onClick={() => onApprove(f, r)}>Aprovar</Button>
       <Button secondary disabled={!r.trim()} onClick={() => onChanges(r)}>

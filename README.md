@@ -14,6 +14,7 @@ Plataforma acadêmica modular para gestão, acompanhamento e simulação de oper
 - **Sessão de 2026-11-25:** Codex com `openai/gpt-6.1-sol` (orquestração, testes e documentação) e `openai/gpt-6-astra`, esforço `low` (implementação), confirmados nos metadados locais da execução.
 - **Sessão de 2026-11-29:** Codex com `openai/gpt-6-astra`, esforço `low`, para implementação. O identificador do modelo usado em orquestração, testes e commits não foi exposto.
 - **Sessão de 2026-11-30:** Codex baseado em GPT-6 para orquestração, implementação e testes da contingência. O identificador do modelo da sessão interrompida no OpenCode não foi confirmado.
+- **Sessão de 2026-11-29 — análise de impacto:** `opencode/deepseek-v4.1-flash-free` na SPEC, implementação, testes e validação. O implementador designado `openai/gpt-6-astra` ficou indisponível por limite de uso da assinatura.
 - **Histórico:** execute `powershell -ExecutionPolicy Bypass -File scripts/exportar-historico-git.ps1` para gerar um snapshot literal do Git.
 
 ### Comando oficial de LOC da atividade
@@ -41,7 +42,9 @@ SUM:
  removed                         0              5              0             20
 ```
 
-O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 94.290 linhas em 808 arquivos medido no checkout da entrega de vistoria em 2026-11-27.
+No recorte auxiliar incorporado desde **27/11/2026**, a comparação `bd29ba0` → `bddde29` contou **3.175 linhas adicionadas, 149 modificadas e 31 removidas**, com acréscimo líquido de **3.144**. O [relatório de SPECs e linhas desde 27/11](docs/metrics/SPECs-e-LOC-desde-2026-11-27.md) distingue entregas concluídas, implementação parcial e propostas pendentes, incluindo trabalho incorporado por merge.
+
+O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 98.819 linhas em 823 arquivos medido no checkout de 2026-11-29.
 
 Preparação do ambiente e pendências verificadas: [docs/AMBIENTE-E-PENDENCIAS.md](docs/AMBIENTE-E-PENDENCIAS.md).
 
