@@ -1,7 +1,7 @@
 ---
 Title: Fluxo de Resposta a Incidentes
 Domain: operations/incidents-response
-Status: approved
+Status: implemented
 SPEC Gate: NEW_SPEC
 ---
 
@@ -54,10 +54,10 @@ Especificação para um workflow completo de resposta a incidentes que inclui tr
   as ações retornadas pela API, mostrando histórico e comunicações.
 
 ## Critérios de Aceitação
-- [ ] Modelos Prisma criados e migration aplicada.
-- [ ] Serviço de workflow implementado e testado.
-- [ ] API de tickets funcional e autorizada.
-- [ ] UI de listagem e detalhes de tickets.
-- [ ] Comunicações registradas em todos os eventos e entregues aos canais configurados.
-- [ ] Cobertura dos serviços novos maior ou igual a 80%.
-- [ ] README do plugin atualizado.
+- [x] Modelos Prisma criados e migration aplicada.
+- [x] Serviço de workflow implementado e testado.
+- [x] API de tickets funcional e autorizada.
+- [x] UI de listagem e detalhes de tickets.
+- [x] Comunicações registradas em todos os eventos e entregues aos canais configurados.
+- [x] Cobertura dos serviços novos maior ou igual a 80%.
+- [x] README do plugin atualizado.
