@@ -1,0 +1,137 @@
+.page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.header h1,
+.panel h2 {
+  margin: 0;
+}
+
+.navigation,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.navigation a {
+  color: inherit;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 2px solid transparent;
+}
+
+.navigation a[aria-current="page"] {
+  border-color: var(--primary, #38bdf8);
+}
+
+.panel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  background: var(--panel, #0d1a2b);
+  border: 1px solid var(--border, #1a2a41);
+  border-radius: 0.65rem;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.mutations {
+  min-width: min(20rem, 60vw);
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.decision {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.decision dt {
+  font-weight: 600;
+}
+
+.decision dd {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+
+.form,
+.filters,
+.metrics {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+}
+
+.form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.form > :last-child {
+  grid-column: 1 / -1;
+}
+
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  vertical-align: top;
+  padding: 0.55rem;
+  border-bottom: 1px solid var(--border, #1a2a41);
+}
+
+.metric {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border, #1a2a41);
+  border-radius: 0.55rem;
+}
+
+.metric dd {
+  font-size: 1.4rem;
+  margin: 0.2rem 0 0;
+}
+
+.document {
+  background: #fff;
+  color: #101828;
+  border-radius: 0.4rem;
+  padding: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.textarea {
+  background: var(--panel, #0d1a2b);
+  color: inherit;
+  border: 1px solid var(--border, #1a2a41);
+  border-radius: 0.5rem;
+  font: inherit;
+  padding: 0.55rem;
+  min-height: 4rem;
+  resize: vertical;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--primary, #38bdf8);
+  outline-offset: 3px;
+}

@@ -720,6 +720,8 @@ model Election {
   resourceRequests        ResourceRequest[]
   commandCenterSnapshots  CommandCenterSnapshot[]
   simulationScenarios     SimulationScenario[]
+  pollWorkerSummons       PollWorkerSummons[]
+  pollWorkerAssignments   TableAssignment[]
 
   @@index([year, status])
 }
@@ -733,6 +735,9 @@ model ElectionRound {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   election    Election    @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  pollWorkerAttendances CheckinAttendance[]
+  pollWorkerAbsences    PollWorkerAbsence[]
+  pollWorkerCertificates PollWorkerCertificate[]
 
   @@unique([electionId, roundNumber])
   @@index([date, status])
@@ -770,6 +775,8 @@ model ElectoralZone {
   commandCenterSnapshots  CommandCenterSnapshot[]
   pollingPlaceInspections PollingPlaceInspection[]
   closureReconciliations  ClosureReconciliation[]
+  pollWorkers             PollWorker[]
+  pollWorkerSummons       PollWorkerSummons[]
 
   @@unique([electionId, number])
   @@index([municipality, state])
@@ -811,6 +818,7 @@ model PollingPlace {
   fieldDispatches         FieldDispatch[]
   resourceRequests        ResourceRequest[]
   pollingPlaceInspections PollingPlaceInspection[]
+  preferredPollWorkers    PollWorker[]
 
   @@index([city, state])
   @@index([electoralZoneId, monitoringStatus])
@@ -825,6 +833,7 @@ model PollingSection {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   pollingPlace     PollingPlace   @relation(fields: [pollingPlaceId], references: [id], onDelete: Cascade)
+  pollWorkerAssignments TableAssignment[]
 
   @@unique([pollingPlaceId, number])
   @@index([status])
@@ -1095,6 +1104,7 @@ model User {
   roles                                UserRole[]
   auditEvents                          AuditEvent[]
   notifications                        Notification[]
+  pollWorker                           PollWorker?
   notificationPreferences              NotificationPreference[]
   communicationAudiences               CommunicationAudience[]        @relation("CommunicationAudienceTarget")
   communicationRecipients              CommunicationRecipient[]       @relation("CommunicationRecipientUser")
@@ -4052,4 +4062,167 @@ model ContingencyAct {
   call       ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
 
   @@index([closedAt])
+}
+
+enum PollWorkerOrigin {
+  VOLUNTEER
+  SUMMONED
+}
+
+enum PollWorkerRole {
+  PRESIDENT
+  FIRST_WORKER
+  SECOND_WORKER
+  SECRETARY
+}
+
+enum PollWorkerSummonsStatus {
+  SUMMONED
+  CONFIRMED
+  DISPENSED
+  NO_SHOW
+}
+
+enum PollWorkerTrainingModule {
+  APP
+  IN_PERSON
+  MACHINE_SIMULATION
+}
+
+enum PollWorkerCertificateKind {
+  WORKED_DAY
+  TRAINING_HOURS
+}
+
+model PollWorker {
+  id                      String                  @id @default(cuid())
+  name                    String
+  voterTitle              String                  @unique
+  electoralZoneId         String
+  origin                  PollWorkerOrigin
+  email                   String?
+  phone                   String?
+  preferredPollingPlaceId String?
+  userId                  String?                 @unique
+  createdById             String
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  electoralZone           ElectoralZone           @relation(fields: [electoralZoneId], references: [id], onDelete: Restrict)
+  preferredPollingPlace   PollingPlace?            @relation(fields: [preferredPollingPlaceId], references: [id], onDelete: SetNull)
+  user                    User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  summons                 PollWorkerSummons[]
+
+  @@index([electoralZoneId, name])
+  @@index([preferredPollingPlaceId])
+}
+
+model PollWorkerSummons {
+  id                  String                  @id @default(cuid())
+  pollWorkerId        String
+  electionId          String
+  electoralZoneId     String
+  role                PollWorkerRole
+  reserve             Boolean                 @default(false)
+  status              PollWorkerSummonsStatus @default(SUMMONED)
+  createdById         String
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  sentAt              DateTime?
+  sentById            String?
+  confirmedAt         DateTime?
+  confirmedById       String?
+  dispensedAt         DateTime?
+  dispensedById       String?
+  dispenseReason      String?
+  dispenseDocumentRef String?
+  dispenseDecision    String?
+  pollWorker          PollWorker              @relation(fields: [pollWorkerId], references: [id], onDelete: Restrict)
+  election            Election                @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  electoralZone       ElectoralZone           @relation(fields: [electoralZoneId], references: [id], onDelete: Restrict)
+  assignments         TableAssignment[]
+  trainings           PollWorkerTraining[]
+  certificates        PollWorkerCertificate[]
+
+  @@unique([pollWorkerId, electionId])
+  @@index([electionId, electoralZoneId, status, reserve])
+  @@index([electoralZoneId])
+}
+
+model PollWorkerTraining {
+  id           String                   @id @default(cuid())
+  summonsId    String
+  module       PollWorkerTrainingModule
+  score        Int
+  hours        Float
+  completedAt  DateTime
+  recordedById String
+  recordedAt   DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  summons      PollWorkerSummons        @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+
+  @@unique([summonsId, module])
+}
+
+model TableAssignment {
+  id               String            @id @default(cuid())
+  summonsId        String
+  electionId       String
+  pollingSectionId String
+  role             PollWorkerRole
+  active           Boolean           @default(true)
+  assignedById     String
+  assignedAt       DateTime          @default(now())
+  releasedById     String?
+  releasedAt       DateTime?
+  summons          PollWorkerSummons @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+  election         Election          @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  pollingSection   PollingSection    @relation(fields: [pollingSectionId], references: [id], onDelete: Restrict)
+  attendances      CheckinAttendance[]
+  absences         PollWorkerAbsence[]
+
+  @@index([summonsId])
+  @@index([electionId, pollingSectionId, active])
+  @@index([pollingSectionId])
+}
+
+model CheckinAttendance {
+  id            String          @id @default(cuid())
+  assignmentId  String
+  roundId       String
+  signature     String
+  checkedInById String
+  checkedInAt   DateTime        @default(now())
+  assignment    TableAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  round         ElectionRound   @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, roundId])
+  @@index([roundId, checkedInAt])
+}
+
+model PollWorkerAbsence {
+  id           String          @id @default(cuid())
+  assignmentId String
+  roundId      String
+  markedById   String
+  markedAt     DateTime        @default(now())
+  assignment   TableAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  round        ElectionRound   @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, roundId])
+  @@index([roundId, markedAt])
+}
+
+model PollWorkerCertificate {
+  id         String                    @id @default(cuid())
+  summonsId  String
+  roundId    String?
+  kind       PollWorkerCertificateKind
+  hours      Float?
+  issuedById String
+  issuedAt   DateTime                  @default(now())
+  summons    PollWorkerSummons         @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+  round      ElectionRound?            @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([summonsId, kind, roundId])
+  @@index([roundId, issuedAt])
 }

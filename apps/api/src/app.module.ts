@@ -27,7 +27,8 @@ import { SimulatorModule } from "@eops/plugin-operational-simulator/server";
 import { OperationalMapModule } from "@eops/plugin-operational-map/server";
 import { AccessControlModule } from "@eops/plugin-access-control/server";
 import { AuditModule } from "@eops/plugin-audit/server";
-import { NotificationsModule } from "@eops/plugin-notifications/server";
+import { NotificationsModule, NotificationsService } from "@eops/plugin-notifications/server";
+import { PollWorkersModule } from "@eops/plugin-poll-workers/server";
 import { CommandCenterModule } from "@eops/plugin-command-center/server";
 import { ResourceRequestsModule } from "@eops/plugin-resource-requests/server";
 import { PostmortemsModule } from "@eops/plugin-postmortems/server";
@@ -46,6 +47,7 @@ import { PostmortemsModule } from "@eops/plugin-postmortems/server";
     AccessControlModule,
     AuditModule,
     NotificationsModule,
+    PollWorkersModule.register(NotificationsModule, NotificationsService),
     SimulatorModule,
     OperationalMapModule,
     RoutesModule,

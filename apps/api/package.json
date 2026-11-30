@@ -29,6 +29,7 @@
     "@eops/plugin-operational-map": "0.1.0",
     "@eops/plugin-operational-simulator": "0.1.0",
     "@eops/plugin-polling-place-inspections": "0.1.0",
+    "@eops/plugin-poll-workers": "0.1.0",
     "@eops/plugin-polling-places": "0.1.0",
     "@eops/plugin-polling-sections": "0.1.0",
     "@eops/plugin-postmortems": "0.1.0",

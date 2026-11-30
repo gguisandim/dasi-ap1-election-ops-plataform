@@ -71,6 +71,12 @@ export const PERMISSIONS = {
     close: "contingency.close",
     supplies: "contingency.supplies.manage",
   },
+  pollWorkers: {
+    read: "poll-workers.read",
+    manage: "poll-workers.manage",
+    decide: "poll-workers.decide",
+    attendance: "poll-workers.attendance",
+  },
   postmortems: {
     read: "postmortems.read",
     manage: "postmortems.manage",
@@ -179,6 +185,11 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.contingency.dispatch,
   PERMISSIONS.contingency.close,
   PERMISSIONS.contingency.supplies,
+
+  PERMISSIONS.pollWorkers.read,
+  PERMISSIONS.pollWorkers.manage,
+  PERMISSIONS.pollWorkers.decide,
+  PERMISSIONS.pollWorkers.attendance,
 
   PERMISSIONS.postmortems.read,
   PERMISSIONS.postmortems.manage,

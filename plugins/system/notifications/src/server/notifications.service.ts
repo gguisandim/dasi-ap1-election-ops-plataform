@@ -8,6 +8,22 @@ import type { NotificationQueryDto, UpdateNotificationPreferencesDto } from "./d
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async recordPollWorkerSummons(
+    tx: Prisma.TransactionClient,
+    input: { userId: string; summonsId: string; title: string; message: string },
+  ): Promise<void> {
+    await tx.notification.create({
+      data: {
+        userId: input.userId,
+        title: input.title,
+        message: input.message,
+        eventName: "poll-workers.summons.sent",
+        entityType: "PollWorkerSummons",
+        entityId: input.summonsId,
+      },
+    });
+  }
+
   async list(userId: string, query: NotificationQueryDto) {
     const where: Prisma.NotificationWhereInput = {
       userId,

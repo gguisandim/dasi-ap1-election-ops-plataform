@@ -18,6 +18,7 @@
     "@eops/plugin-command-center": "0.1.0",
     "@eops/plugin-communications": "0.1.0",
     "@eops/plugin-contingency-supplies": "0.1.0",
+    "@eops/plugin-poll-workers": "0.1.0",
     "@eops/plugin-documents-evidence": "0.1.0",
     "@eops/plugin-elections": "0.1.0",
     "@eops/plugin-electoral-zones": "0.1.0",
