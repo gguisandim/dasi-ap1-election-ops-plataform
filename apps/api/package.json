@@ -19,6 +19,7 @@
     "@eops/plugin-communications": "0.1.0",
     "@eops/plugin-contingency-supplies": "0.1.0",
     "@eops/plugin-documents-evidence": "0.1.0",
+    "@eops/plugin-data-warehouse": "0.1.0",
     "@eops/plugin-elections": "0.1.0",
     "@eops/plugin-electoral-zones": "0.1.0",
     "@eops/plugin-field-teams": "0.1.0",

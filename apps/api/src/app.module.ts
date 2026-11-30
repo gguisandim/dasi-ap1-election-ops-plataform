@@ -32,6 +32,7 @@ import { PollWorkersModule } from "@eops/plugin-poll-workers/server";
 import { CommandCenterModule } from "@eops/plugin-command-center/server";
 import { ResourceRequestsModule } from "@eops/plugin-resource-requests/server";
 import { PostmortemsModule } from "@eops/plugin-postmortems/server";
+import { DataWarehouseModule } from "@eops/plugin-data-warehouse/server";
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { PostmortemsModule } from "@eops/plugin-postmortems/server";
     CommandCenterModule,
     ResourceRequestsModule,
     PostmortemsModule,
+    DataWarehouseModule,
   ],
   controllers: [HealthController],
 })

@@ -726,6 +726,86 @@ model Election {
   @@index([year, status])
 }
 
+model DimTime {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  year      Int
+  month     Int
+  day       Int
+  createdAt DateTime @default(now())
+
+  @@index([year, month])
+}
+
+model DimLocation {
+  id              String   @id @default(cuid())
+  sourceKey       String   @unique
+  electoralZoneId String
+  pollingPlaceId  String?
+  zoneNumber      Int
+  zoneName        String
+  pollingPlaceName String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  operationMetrics FactOperationMetric[]
+
+  @@index([electoralZoneId])
+}
+
+model DimParty {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  electionResults FactElectionResult[]
+}
+
+model FactElectionResult {
+  id              String   @id @default(cuid())
+  electionId      String
+  electoralZoneId String
+  partyId         String
+  reportedOn      DateTime @db.Date
+  votes           Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  party           DimParty @relation(fields: [partyId], references: [id], onDelete: Restrict)
+
+  @@unique([electionId, electoralZoneId, partyId, reportedOn])
+  @@index([reportedOn, electoralZoneId])
+  @@index([partyId, reportedOn])
+}
+
+model FactOperationMetric {
+  id          String   @id @default(cuid())
+  recordedOn  DateTime @db.Date
+  locationId  String?
+  metric      String
+  dimension   String   @default("all")
+  value       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  location    DimLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@unique([recordedOn, locationId, metric, dimension])
+  @@index([recordedOn, metric])
+  @@index([locationId, recordedOn])
+}
+
+model WarehouseEtlRun {
+  id              String   @id @default(cuid())
+  startedAt       DateTime @default(now())
+  finishedAt      DateTime?
+  status          String
+  source          String
+  processedCount  Int      @default(0)
+  failedCount     Int      @default(0)
+  errorSummary    String?
+
+  @@index([source, startedAt])
+}
+
 model ElectionRound {
   id          String      @id @default(cuid())
   electionId  String
