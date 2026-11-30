@@ -2,17 +2,17 @@
 
 ## Medição de 2026-11-30 — implementação versionada de vistorias
 
-O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `6781c6ad822e550208139828e721fb9f51414aaf`. A árvore de trabalho não integra esta medição. O recorte tem **25.138 linhas adicionadas, 227 modificadas e 20 removidas**, com acréscimo líquido de **25.118**. A meta de 100.000 linhas permanece pendente.
+O comando oficial usou cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `03fe5a9f0a617f7f3e4448c96d9f095c55b70b98`. A árvore de trabalho não integra esta medição. O recorte tem **25.141 linhas adicionadas, 225 modificadas e 20 removidas**, com acréscimo líquido de **25.121**. A meta de 100.000 linhas permanece pendente.
 
 ```text
-github.com/AlDanial/cloc v 2.12  T=24.56 s (35.6 files/s, 4824.8 lines/s)
+github.com/AlDanial/cloc v 2.12  T=23.14 s (37.8 files/s, 5120.5 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
 TypeScript
- same                          610           4290           2029          73418
- modified                       75              0              1            136
- added                         108           1203            127          22655
+ same                          610           4290           2029          73420
+ modified                       75              0              1            134
+ added                         108           1203            127          22658
  removed                         0              5              0             20
 CSS
  same                           26            354             48           3680
@@ -46,9 +46,9 @@ HTML
  removed                         0              0              0              0
 -------------------------------------------------------------------------------
 SUM:
- same                          672           5370           2543          83270
- modified                       79              0              1            227
- added                         123           1606            297          25138
+ same                          672           5370           2543          83272
+ modified                       79              0              1            225
+ added                         123           1606            297          25141
  removed                         0              5              0             20
 -------------------------------------------------------------------------------
 ```
