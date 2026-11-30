@@ -1,5 +1,43 @@
 # LOC desde o primeiro commit de ThiagoRM
 
+## Medição de 2026-11-30 — data warehouse analítico
+
+O comando oficial foi executado com cloc 2.12 no destino
+`fb75ab9`. A base foi `5aa147c297a0e68a8201b6fe2408175b2c78aa3c`. O recorte
+tem **24.883 linhas adicionadas, 225 modificadas e 20 removidas**, com
+acréscimo líquido de **24.863**. A meta de 100.000 linhas permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=25.32 s (34.4 files/s, 4670.2 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          613           4314           2029          73420
+ modified                       72              0              1            134
+ added                         108           1193            125          22444
+ removed                         0              5              0             20
+CSS
+ same                           26            354             48           3680
+ modified                        2              0              0              0
+ added                           5            103              0            811
+Prisma Schema
+ modified                        1              0              0             88
+ added                           0             96              4            808
+SQL
+ added                           7            181            150            640
+JavaScript
+ modified                        1              0              0              3
+ added                           1             20             16            180
+-------------------------------------------------------------------------------
+SUM:
+ same                          675           5394           2543          83272
+ modified                       76              0              1            225
+ added                         121           1593            295          24883
+ removed                         0              5              0             20
+-------------------------------------------------------------------------------
+```
+
 ## Medição de 2026-11-30 — gestão de mesários e convocações
 
 Base 5aa147c297a0e68a8201b6fe2408175b2c78aa3c e destino ca5458f54f1eb4ac08a2b66c52bfc32787bf3056. O cloc 2.12 registrou **24.666 linhas adicionadas, 225 modificadas e 20 removidas**, com acréscimo líquido de **24.646**. A meta de 100.000 linhas no recorte permanece pendente.
