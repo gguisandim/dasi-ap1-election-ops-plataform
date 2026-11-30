@@ -1313,6 +1313,7 @@ model PollingPlaceInspection {
   localContact         String?
   lastExecutorId       String?
   createdById          String
+  version              Int                                  @default(1)
   updatedAt            DateTime                             @updatedAt
   createdAt            DateTime                             @default(now())
   election             Election                             @relation(fields: [electionId], references: [id], onDelete: Cascade)

@@ -95,7 +95,7 @@ export function InspectionDetailPage() {
                     act(() =>
                       service.schedule(id, {
                         plannedAt,
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }
@@ -107,7 +107,7 @@ export function InspectionDetailPage() {
                 <Button
                   onClick={() =>
                     act(() =>
-                      service.start(id, { expectedUpdatedAt: i.updatedAt }),
+                      service.start(id, { expectedVersion: i.version }),
                     )
                   }
                 >
@@ -118,7 +118,7 @@ export function InspectionDetailPage() {
                 <Button
                   onClick={() =>
                     act(() =>
-                      service.submit(id, { expectedUpdatedAt: i.updatedAt }),
+                      service.submit(id, { expectedVersion: i.version }),
                     )
                   }
                 >
@@ -132,7 +132,7 @@ export function InspectionDetailPage() {
                       service.approve(id, {
                         fitness,
                         reason,
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }
@@ -140,7 +140,7 @@ export function InspectionDetailPage() {
                     act(() =>
                       service.requestChanges(id, {
                         reason,
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }
@@ -169,7 +169,7 @@ export function InspectionDetailPage() {
                               remove,
                               targetType: "RESPONSE",
                               targetId: r.id,
-                              expectedUpdatedAt: i.updatedAt,
+                              expectedVersion: i.version,
                             }),
                           )
                         }
@@ -179,7 +179,7 @@ export function InspectionDetailPage() {
                               answer,
                               observation,
                               justification,
-                              expectedUpdatedAt: i.updatedAt,
+                              expectedVersion: i.version,
                             }),
                           )
                         }
@@ -220,14 +220,14 @@ export function InspectionDetailPage() {
                       service.assign(id, {
                         userId,
                         role,
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }
                   onRemove={(assignmentId) =>
                     act(() =>
                       service.unassign(id, assignmentId, {
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }
@@ -245,7 +245,7 @@ export function InspectionDetailPage() {
                         remove,
                         targetType: "INSPECTION",
                         targetId: i.id,
-                        expectedUpdatedAt: i.updatedAt,
+                        expectedVersion: i.version,
                       }),
                     )
                   }

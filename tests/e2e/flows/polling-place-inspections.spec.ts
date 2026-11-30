@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
   API_BASE,
   apiGet,
@@ -14,6 +14,7 @@ const endpoint = "/polling-place-inspections";
 
 interface Inspection {
   id: string;
+  version: number;
   updatedAt: string;
   status: string;
   fitness: string;
@@ -73,7 +74,7 @@ test("persiste a vistoria e exige revisão segregada sem impeditivos abertos", a
   );
   expect(inspection.status).toBe("DRAFT");
   const path = `${endpoint}/${inspection.id}`;
-  const concurrency = () => ({ expectedUpdatedAt: inspection.updatedAt });
+  const concurrency = () => ({ expectedVersion: inspection.version });
   const decision = () => ({ ...concurrency(), fitness: "FIT" });
   const approveDenied = async (
     role: "viewer" | "admin" | "supervisor",
@@ -237,32 +238,63 @@ test("persiste a vistoria e exige revisão segregada sem impeditivos abertos", a
   );
 });
 
-test("rejeita resposta obsoleta e aceita somente uma escrita concorrente da mesma versão", async ({ request }) => {
+async function createInspection(request: APIRequestContext) {
   const { electionId, zoneId, placeId } = await seed(request);
-  const executor = await currentUser(request, "admin");
   const catalog = await apiGet<Array<{ id: string; code: string }>>(request, "admin", `${endpoint}/catalog`);
   const template = catalog.find(({ code }) => code === "STANDARD_ACCESSIBILITY")!;
-  let inspection = await apiPost<Inspection>(request, "admin", endpoint, { electionId, electoralZoneId: zoneId, pollingPlaceId: placeId, templateId: template.id, inspectionType: `CONCURRENCY-${randomUUID()}` });
-  const path = `${endpoint}/${inspection.id}`;
-  inspection = await apiPost<Inspection>(request, "admin", `${path}/assignees`, { expectedUpdatedAt: inspection.updatedAt, userId: executor.id, role: "LEAD" });
-  inspection = await apiPost<Inspection>(request, "admin", `${path}/schedule`, { expectedUpdatedAt: inspection.updatedAt, plannedAt: new Date().toISOString() });
-  inspection = await apiPost<Inspection>(request, "admin", `${path}/start`, { expectedUpdatedAt: inspection.updatedAt });
-  const responseId = inspection.responses[0].id;
-  const responsePath = `${API_BASE}${path}/responses/${responseId}`;
-  const headers = { Authorization: `Bearer ${await tokenFor(request, "admin")}` };
-  const staleVersion = inspection.updatedAt;
-  inspection = await apiPut<Inspection>(request, "admin", `${path}/responses/${responseId}`, { expectedUpdatedAt: staleVersion, answer: "COMPLIANT" });
-  const stale = await request.put(responsePath, { headers, data: { expectedUpdatedAt: staleVersion, answer: "NOT_APPLICABLE", justification: "Justificativa de uma captura obsoleta" } });
-  expect(stale.status()).toBe(409);
-  expect(inspection.updatedAt).not.toBe(staleVersion);
+  const inspection = await apiPost<Inspection>(request, "admin", endpoint, { electionId, electoralZoneId: zoneId, pollingPlaceId: placeId, templateId: template.id, inspectionType: `CONCURRENCY-${randomUUID()}` });
+  return { inspection, path: `${endpoint}/${inspection.id}`, headers: { Authorization: `Bearer ${await tokenFor(request, "admin")}` } };
+}
 
-  const concurrentVersion = inspection.updatedAt;
-  const attempts = await Promise.all([
-    request.put(responsePath, { headers, data: { expectedUpdatedAt: concurrentVersion, answer: "NOT_APPLICABLE", justification: "Item não aplicável ao contexto avaliado" } }),
-    request.put(responsePath, { headers, data: { expectedUpdatedAt: concurrentVersion, answer: "NON_COMPLIANT", observation: "Não conformidade observada durante a vistoria" } }),
-  ]);
+test("rejeita escrita sequencial obsoleta com código estável", async ({ request }) => {
+  const { inspection, path, headers } = await createInspection(request);
+  expect(inspection.version).toBe(1);
+  const saved = await request.patch(`${API_BASE}${path}`, { headers, data: { expectedVersion: inspection.version, accessNotes: "Entrada principal" } });
+  expect(saved.status()).toBe(200);
+  expect((await saved.json() as Inspection).version).toBe(2);
+  const stale = await request.patch(`${API_BASE}${path}`, { headers, data: { expectedVersion: inspection.version, accessNotes: "Escrita obsoleta" } });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: "STALE_VERSION" });
+  expect(await apiGet<Inspection>(request, "admin", path)).toMatchObject({ version: 2, accessNotes: "Entrada principal" });
+});
+
+test("admite uma única escrita concorrente da mesma versão", async ({ request }) => {
+  const { inspection, path, headers } = await createInspection(request);
+  const attempts = await Promise.all(["Portão norte", "Portão sul"].map((accessNotes) => request.patch(`${API_BASE}${path}`, { headers, data: { expectedVersion: inspection.version, accessNotes } })));
   expect(attempts.map((result) => result.status()).sort()).toEqual([200, 409]);
-  const winner = await attempts.find((result) => result.status() === 200)!.json() as Inspection;
-  const persisted = await apiGet<Inspection>(request, "admin", path);
-  expect(persisted.responses.find(({ id }) => id === responseId)?.answer).toBe(winner.responses.find(({ id }) => id === responseId)?.answer);
+  expect(await attempts.find((result) => result.status() === 409)!.json()).toMatchObject({ code: "STALE_VERSION" });
+  const winner = await attempts.find((result) => result.status() === 200)!.json();
+  expect(await apiGet<Inspection>(request, "admin", path)).toMatchObject({ version: inspection.version + 1, accessNotes: winner.accessNotes });
+});
+
+test("atribuição incrementa versão e falha de validação não a consome", async ({ request }) => {
+  const { inspection, path, headers } = await createInspection(request);
+  const executor = await currentUser(request, "admin");
+  const invalid = await request.post(`${API_BASE}${path}/assignees`, { headers, data: { expectedVersion: inspection.version, userId: randomUUID(), role: "LEAD" } });
+  expect(invalid.status()).toBe(400);
+  expect((await apiGet<Inspection>(request, "admin", path)).version).toBe(inspection.version);
+  const assigned = await apiPost<Inspection>(request, "admin", `${path}/assignees`, { expectedVersion: inspection.version, userId: executor.id, role: "LEAD" });
+  expect(assigned.version).toBe(inspection.version + 1);
+  const stale = await request.post(`${API_BASE}${path}/assignees`, { headers, data: { expectedVersion: inspection.version, userId: executor.id, role: "INSPECTOR" } });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: "STALE_VERSION" });
+});
+
+test("resposta incrementa versão e preserva compatibilidade de timestamp", async ({ request }) => {
+  const initial = await createInspection(request);
+  const { path, headers } = initial;
+  const executor = await currentUser(request, "admin");
+  let inspection = await apiPost<Inspection>(request, "admin", `${path}/assignees`, { expectedVersion: initial.inspection.version, userId: executor.id, role: "LEAD" });
+  inspection = await apiPost<Inspection>(request, "admin", `${path}/schedule`, { expectedVersion: inspection.version, plannedAt: new Date().toISOString() });
+  inspection = await apiPost<Inspection>(request, "admin", `${path}/start`, { expectedVersion: inspection.version });
+  const responsePath = `${path}/responses/${inspection.responses[0].id}`;
+  const invalid = await request.put(`${API_BASE}${responsePath}`, { headers, data: { expectedVersion: inspection.version, answer: "NON_COMPLIANT" } });
+  expect(invalid.status()).toBe(400);
+  expect((await apiGet<Inspection>(request, "admin", path)).version).toBe(inspection.version);
+  const saved = await apiPut<Inspection>(request, "admin", responsePath, { expectedUpdatedAt: inspection.updatedAt, answer: "COMPLIANT" });
+  expect(saved.version).toBe(inspection.version + 1);
+  const stale = await request.put(`${API_BASE}${responsePath}`, { headers, data: { expectedUpdatedAt: inspection.updatedAt, answer: "COMPLIANT" } });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: "STALE_VERSION" });
+  expect((await apiGet<Inspection>(request, "admin", path)).version).toBe(saved.version);
 });

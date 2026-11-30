@@ -6,6 +6,7 @@ import { loginAs } from "../helpers/ui";
 const endpoint = "/polling-place-inspections";
 interface Inspection {
   id: string;
+  version: number;
   updatedAt: string;
   status: string;
   fitness: string;
@@ -55,9 +56,9 @@ test("opera vistoria pelas telas, filtra território, revisa impeditivo e preser
     inspection = await apiGet<Inspection>(request, "admin", path);
   };
   const changed = async (action: () => Promise<void>) => {
-    const before = (await apiGet<Inspection>(request, "admin", path)).updatedAt;
+    const before = (await apiGet<Inspection>(request, "admin", path)).version;
     await action();
-    await expect.poll(async () => (await apiGet<Inspection>(request, "admin", path)).updatedAt).not.toBe(before);
+    await expect.poll(async () => (await apiGet<Inspection>(request, "admin", path)).version).toBe(before + 1);
     await refresh();
   };
   await page.getByRole("combobox", { name: "Responsável", exact: true }).selectOption(executor.id);
@@ -83,7 +84,7 @@ test("opera vistoria pelas telas, filtra território, revisa impeditivo e preser
   // O restante é preparado pela API para concentrar o navegador no fluxo e nas
   // cinco dimensões sem replicar dezenas de interações equivalentes.
   for (const response of inspection.responses.filter(({ answer }) => answer !== "COMPLIANT")) {
-    inspection = await apiPut<Inspection>(request, "admin", `${path}/responses/${response.id}`, { expectedUpdatedAt: inspection.updatedAt, answer: "COMPLIANT" });
+    inspection = await apiPut<Inspection>(request, "admin", `${path}/responses/${response.id}`, { expectedVersion: inspection.version, answer: "COMPLIANT" });
   }
   await refresh();
   await page.goto(`${path}/findings`);

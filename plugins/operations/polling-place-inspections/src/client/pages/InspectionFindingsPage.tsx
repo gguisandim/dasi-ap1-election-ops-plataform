@@ -62,7 +62,7 @@ export function InspectionFindingsPage() {
                 act(() =>
                   service.finding(id, {
                     ...input,
-                    expectedUpdatedAt: inspection.updatedAt,
+                    expectedVersion: inspection.version,
                   }),
                 )
               }
@@ -106,7 +106,7 @@ export function InspectionFindingsPage() {
                         act(() =>
                           service.resolve(id, finding.id, {
                             resolution,
-                            expectedUpdatedAt: inspection.updatedAt,
+                            expectedVersion: inspection.version,
                           }),
                         )
                       }
@@ -115,7 +115,7 @@ export function InspectionFindingsPage() {
                           service.acceptRisk(id, finding.id, {
                             reason,
                             validUntil,
-                            expectedUpdatedAt: inspection.updatedAt,
+                            expectedVersion: inspection.version,
                           }),
                         )
                       }
@@ -132,7 +132,7 @@ export function InspectionFindingsPage() {
                           remove,
                           targetType: "FINDING",
                           targetId: finding.id,
-                          expectedUpdatedAt: inspection.updatedAt,
+                          expectedVersion: inspection.version,
                         }),
                       )
                     }
@@ -149,7 +149,7 @@ export function InspectionFindingsPage() {
                             remove,
                             targetType: "RESOLUTION",
                             targetId: finding.id,
-                            expectedUpdatedAt: inspection.updatedAt,
+                            expectedVersion: inspection.version,
                           }),
                         )
                       }
@@ -170,7 +170,7 @@ function FindingForm({
   onSubmit,
 }: {
   responses: Array<{ id: string; title: string }>;
-  onSubmit: (input: Omit<FindingInput, "expectedUpdatedAt">) => void;
+  onSubmit: (input: Omit<FindingInput, "expectedVersion">) => void;
 }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

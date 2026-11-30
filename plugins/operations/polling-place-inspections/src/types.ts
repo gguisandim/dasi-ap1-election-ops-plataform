@@ -146,6 +146,7 @@ export interface PollingPlaceInspection {
   accessNotes?: string | null;
   localContact?: string | null;
   updatedAt: string;
+  version: number;
   election: InspectionReference;
   electoralZone: InspectionReference & { number: number };
   pollingPlace: InspectionReference & { address: string };
@@ -175,7 +176,7 @@ export interface InspectionDashboard {
   attention: PollingPlaceInspection[];
 }
 export interface ConcurrencyInput {
-  expectedUpdatedAt: string;
+  expectedVersion: number;
 }
 export interface CreateInspectionInput {
   electionId: string;

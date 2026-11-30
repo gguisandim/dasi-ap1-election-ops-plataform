@@ -8,10 +8,11 @@ import {
   PollingPlaceInspectionSeverity,
   PollingPlaceInspectionStatus,
 } from "@prisma/client";
-import { Transform } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
   IsDateString,
+  IsInt,
   IsEnum,
   IsOptional,
   IsString,
@@ -42,7 +43,8 @@ export class InspectionQueryDto {
   @IsDateString() @IsOptional() to?: string;
 }
 export class ConcurrencyDto {
-  @IsDateString() expectedUpdatedAt!: string;
+  @IsDateString() @IsOptional() expectedUpdatedAt?: string;
+  @Type(() => Number) @IsInt() @IsOptional() expectedVersion?: number;
 }
 export class CreateInspectionDto {
   @IsString() electionId!: string;

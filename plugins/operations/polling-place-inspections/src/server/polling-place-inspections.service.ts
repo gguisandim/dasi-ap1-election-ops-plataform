@@ -47,6 +47,21 @@ const include = {
   reviews: { orderBy: { createdAt: "desc" as const } },
   history: { orderBy: { createdAt: "desc" as const }, take: 100 },
 } satisfies Prisma.PollingPlaceInspectionInclude;
+type Inspection = Prisma.PollingPlaceInspectionGetPayload<{
+  include: typeof include;
+}>;
+type PendingEvent = {
+  name: DomainEventName;
+  inspection: { id: string; electionId: string; pollingPlaceId: string };
+  actorId: string;
+  extra?: Record<string, unknown>;
+};
+type PublishAfterCommit = (
+  name: DomainEventName,
+  inspection: PendingEvent["inspection"],
+  actorId: string,
+  extra?: Record<string, unknown>,
+) => void;
 const open: FindingStatus[] = [FindingStatus.OPEN, FindingStatus.IN_TREATMENT];
 const nonCompliant: Answer[] = [
   Answer.PARTIALLY_COMPLIANT,
@@ -304,53 +319,71 @@ export class PollingPlaceInspectionsService {
     return this.get(x.id);
   }
   async update(id: string, d: UpdateInspectionDto, actorId: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    await this.prisma.pollingPlaceInspection.update({
-      where: { id },
-      data: { accessNotes: d.accessNotes, localContact: d.localContact },
+    return this.mutate(id, d, async (tx) => {
+      await tx.pollingPlaceInspection.update({
+        where: { id },
+        data: { accessNotes: d.accessNotes, localContact: d.localContact },
+      });
+      await this.hist(
+        tx,
+        id,
+        "UPDATED",
+        actorId,
+        "Dados da vistoria atualizados",
+      );
     });
-    await this.hist(id, "UPDATED", actorId, "Dados da vistoria atualizados");
-    return this.get(id);
   }
   async assign(id: string, d: AssigneeDto, actorId: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    const u = await this.prisma.user.findFirst({
-      where: { id: d.userId, status: UserStatus.ACTIVE },
-      select: { name: true },
-    });
-    if (!u) throw new BadRequestException("Responsável ativo não encontrado");
-    await this.prisma.pollingPlaceInspectionAssignee.upsert({
-      where: {
-        inspectionId_userId_role: {
+    return this.mutate(id, d, async (tx) => {
+      const u = await tx.user.findFirst({
+        where: { id: d.userId, status: UserStatus.ACTIVE },
+        select: { name: true },
+      });
+      if (!u) throw new BadRequestException("Responsável ativo não encontrado");
+      await tx.pollingPlaceInspectionAssignee.upsert({
+        where: {
+          inspectionId_userId_role: {
+            inspectionId: id,
+            userId: d.userId,
+            role: d.role,
+          },
+        },
+        create: {
           inspectionId: id,
           userId: d.userId,
+          userNameSnapshot: u.name,
           role: d.role,
         },
-      },
-      create: {
-        inspectionId: id,
-        userId: d.userId,
-        userNameSnapshot: u.name,
-        role: d.role,
-      },
-      update: { active: true, removedAt: null, userNameSnapshot: u.name },
+        update: { active: true, removedAt: null, userNameSnapshot: u.name },
+      });
+      await this.hist(
+        tx,
+        id,
+        "ASSIGNEE_ADDED",
+        actorId,
+        "Responsável atribuído",
+      );
     });
-    await this.prisma.pollingPlaceInspection.update({ where: { id }, data: { updatedAt: new Date() } });
-    await this.hist(id, "ASSIGNEE_ADDED", actorId, "Responsável atribuído");
-    return this.get(id);
   }
   async unassign(id: string, aid: string, d: ConcurrencyDto, actorId: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    await this.prisma.pollingPlaceInspectionAssignee.updateMany({
-      where: { id: aid, inspectionId: id, active: true },
-      data: { active: false, removedAt: new Date() },
+    return this.mutate(id, d, async (tx) => {
+      await tx.pollingPlaceInspectionAssignee.updateMany({
+        where: { id: aid, inspectionId: id, active: true },
+        data: { active: false, removedAt: new Date() },
+      });
+      await this.hist(
+        tx,
+        id,
+        "ASSIGNEE_REMOVED",
+        actorId,
+        "Responsável removido",
+      );
     });
-    await this.hist(id, "ASSIGNEE_REMOVED", actorId, "Responsável removido");
-    return this.get(id);
   }
   private async transition(
+    tx: Prisma.TransactionClient,
+    x: Inspection,
     id: string,
-    d: ConcurrencyDto,
     actorId: string,
     from: Status[],
     to: Status,
@@ -358,297 +391,296 @@ export class PollingPlaceInspectionsService {
     summary: string,
     data: Prisma.PollingPlaceInspectionUpdateInput = {},
   ) {
-    const x = await this.current(id, d.expectedUpdatedAt);
     if (!from.includes(x.status))
       throw new BadRequestException(`Transição ${x.status} -> ${to} inválida`);
-    const updated = await this.prisma.pollingPlaceInspection.update({
+    const updated = await tx.pollingPlaceInspection.update({
       where: { id },
       data: { ...data, status: to },
     });
-    await this.hist(id, action, actorId, summary, x.status, to);
+    await this.hist(tx, id, action, actorId, summary, x.status, to);
     return updated;
   }
   async schedule(id: string, d: ScheduleDto, a: string) {
-    const x = await this.current(id, d.expectedUpdatedAt);
-    if (!x.assignees.length)
-      throw new BadRequestException("Agendamento exige responsável ativo");
-    await this.transition(
-      id,
-      d,
-      a,
-      [Status.DRAFT],
-      Status.SCHEDULED,
-      "SCHEDULED",
-      "Vistoria agendada",
-      { plannedAt: new Date(d.plannedAt) },
-    );
-    await this.emit("polling_place_inspection.scheduled", x, a, {
-      plannedAt: d.plannedAt,
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = current;
+      if (!x.assignees.length)
+        throw new BadRequestException("Agendamento exige responsável ativo");
+      await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [Status.DRAFT],
+        Status.SCHEDULED,
+        "SCHEDULED",
+        "Vistoria agendada",
+        { plannedAt: new Date(d.plannedAt) },
+      );
+      publish("polling_place_inspection.scheduled", x, a, {
+        plannedAt: d.plannedAt,
+      });
     });
-    return this.get(id);
   }
   async start(id: string, d: ConcurrencyDto, a: string) {
-    const x = await this.transition(
-      id,
-      d,
-      a,
-      [Status.SCHEDULED, Status.CHANGES_REQUESTED, Status.REOPENED],
-      Status.IN_PROGRESS,
-      "STARTED",
-      "Execução iniciada",
-      { startedAt: new Date(), lastExecutorId: a },
-    );
-    await this.emit("polling_place_inspection.started", x, a);
-    return this.get(id);
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [Status.SCHEDULED, Status.CHANGES_REQUESTED, Status.REOPENED],
+        Status.IN_PROGRESS,
+        "STARTED",
+        "Execução iniciada",
+        { startedAt: new Date(), lastExecutorId: a },
+      );
+      publish("polling_place_inspection.started", x, a);
+    });
   }
   async response(id: string, rid: string, d: ResponseDto, a: string) {
-    const x = await this.current(id, d.expectedUpdatedAt);
-    if (x.status !== Status.IN_PROGRESS)
-      throw new BadRequestException("Respostas exigem vistoria em execução");
-    if (nonCompliant.includes(d.answer) && !d.observation)
-      throw new BadRequestException("Resposta não conforme exige observação");
-    if (d.answer === Answer.NOT_APPLICABLE && !d.justification)
-      throw new BadRequestException("Não aplicável exige justificativa");
-    const claimed = await this.prisma.pollingPlaceInspection.updateMany({
-      where: { id, updatedAt: x.updatedAt },
-      data: { updatedAt: new Date() },
-    });
-    if (!claimed.count) throw new ConflictException("Vistoria alterada por outro usuário");
-    const r = await this.prisma.pollingPlaceInspectionResponse.findFirst({
-      where: { id: rid, inspectionId: id },
-    });
-    if (!r) throw new NotFoundException("Resposta não encontrada");
-    await this.prisma.pollingPlaceInspectionResponse.update({
-      where: { id: rid },
-      data: {
-        answer: d.answer,
-        observation: d.observation,
-        justification: d.justification,
-        updatedById: a,
-      },
-    });
-    if (r.critical && nonCompliant.includes(d.answer)) {
-      const found = await this.prisma.pollingPlaceInspectionFinding.findFirst({
-        where: { inspectionId: id, responseId: rid, status: { in: open } },
+    return this.mutate(id, d, async (tx, current) => {
+      const x = current;
+      if (x.status !== Status.IN_PROGRESS)
+        throw new BadRequestException("Respostas exigem vistoria em execução");
+      if (nonCompliant.includes(d.answer) && !d.observation)
+        throw new BadRequestException("Resposta não conforme exige observação");
+      if (d.answer === Answer.NOT_APPLICABLE && !d.justification)
+        throw new BadRequestException("Não aplicável exige justificativa");
+      const r = await tx.pollingPlaceInspectionResponse.findFirst({
+        where: { id: rid, inspectionId: id },
       });
-      if (!found)
-        await this.prisma.pollingPlaceInspectionFinding.create({
-          data: {
-            inspectionId: id,
-            responseId: rid,
-            title: r.title,
-            description: d.observation!,
-            dimension: r.dimension,
-            severity: Severity.CRITICAL,
-            blocking: true,
-            blockingReason: "Item crítico não conforme",
-          },
+      if (!r) throw new NotFoundException("Resposta não encontrada");
+      await tx.pollingPlaceInspectionResponse.update({
+        where: { id: rid },
+        data: {
+          answer: d.answer,
+          observation: d.observation,
+          justification: d.justification,
+          updatedById: a,
+        },
+      });
+      if (r.critical && nonCompliant.includes(d.answer)) {
+        const found = await tx.pollingPlaceInspectionFinding.findFirst({
+          where: { inspectionId: id, responseId: rid, status: { in: open } },
         });
-    }
-    await this.hist(id, "RESPONSE_UPDATED", a, "Resposta atualizada");
-    return this.get(id);
-  }
-
-  async finding(id: string, d: FindingDto, a: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    const blocking =
-      d.severity === Severity.CRITICAL ? true : (d.blocking ?? false);
-    if (blocking && !d.blockingReason && d.severity !== Severity.CRITICAL)
-      throw new BadRequestException("Impedimento exige justificativa");
-    const f = await this.prisma.pollingPlaceInspectionFinding.create({
-      data: {
-        inspectionId: id,
-        responseId: d.responseId,
-        title: d.title,
-        description: d.description,
-        dimension: d.dimension,
-        severity: d.severity,
-        location: d.location,
-        recommendation: d.recommendation,
-        responsibleId: d.responsibleId,
-        responsibleName: d.responsibleName,
-        dueAt: d.dueAt ? new Date(d.dueAt) : undefined,
-        blocking,
-        blockingReason:
-          d.blockingReason ?? (blocking ? "Achado crítico" : undefined),
-      },
+        if (!found)
+          await tx.pollingPlaceInspectionFinding.create({
+            data: {
+              inspectionId: id,
+              responseId: rid,
+              title: r.title,
+              description: d.observation!,
+              dimension: r.dimension,
+              severity: Severity.CRITICAL,
+              blocking: true,
+              blockingReason: "Item crítico não conforme",
+            },
+          });
+      }
+      await this.hist(tx, id, "RESPONSE_UPDATED", a, "Resposta atualizada");
     });
-    await this.hist(id, "FINDING_CREATED", a, "Achado registrado");
-    if (blocking)
-      await this.emit(
-        "polling_place_inspection.blocking_finding_created",
-        await this.get(id),
-        a,
-        { findingId: f.id },
-      );
-    return this.get(id);
+  }
+  async finding(id: string, d: FindingDto, a: string) {
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const blocking =
+        d.severity === Severity.CRITICAL ? true : (d.blocking ?? false);
+      if (blocking && !d.blockingReason && d.severity !== Severity.CRITICAL)
+        throw new BadRequestException("Impedimento exige justificativa");
+      const f = await tx.pollingPlaceInspectionFinding.create({
+        data: {
+          inspectionId: id,
+          responseId: d.responseId,
+          title: d.title,
+          description: d.description,
+          dimension: d.dimension,
+          severity: d.severity,
+          location: d.location,
+          recommendation: d.recommendation,
+          responsibleId: d.responsibleId,
+          responsibleName: d.responsibleName,
+          dueAt: d.dueAt ? new Date(d.dueAt) : undefined,
+          blocking,
+          blockingReason:
+            d.blockingReason ?? (blocking ? "Achado crítico" : undefined),
+        },
+      });
+      await this.hist(tx, id, "FINDING_CREATED", a, "Achado registrado");
+      if (blocking)
+        publish(
+          "polling_place_inspection.blocking_finding_created",
+          current,
+          a,
+          { findingId: f.id },
+        );
+    });
   }
   async updateFinding(id: string, fid: string, d: UpdateFindingDto, a: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    await this.prisma.pollingPlaceInspectionFinding.updateMany({
-      where: { id: fid, inspectionId: id },
-      data: {
-        status: d.status,
-        recommendation: d.recommendation,
-        responsibleId: d.responsibleId,
-        dueAt: d.dueAt ? new Date(d.dueAt) : undefined,
-      },
+    return this.mutate(id, d, async (tx) => {
+      await tx.pollingPlaceInspectionFinding.updateMany({
+        where: { id: fid, inspectionId: id },
+        data: {
+          status: d.status,
+          recommendation: d.recommendation,
+          responsibleId: d.responsibleId,
+          dueAt: d.dueAt ? new Date(d.dueAt) : undefined,
+        },
+      });
+      await this.hist(tx, id, "FINDING_UPDATED", a, "Achado atualizado");
     });
-    await this.hist(id, "FINDING_UPDATED", a, "Achado atualizado");
-    return this.get(id);
   }
   async resolve(id: string, fid: string, d: ResolveFindingDto, a: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    const f = await this.prisma.pollingPlaceInspectionFinding.findFirst({
-      where: { id: fid, inspectionId: id },
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const f = await tx.pollingPlaceInspectionFinding.findFirst({
+        where: { id: fid, inspectionId: id },
+      });
+      if (!f) throw new NotFoundException("Achado não encontrado");
+      await tx.pollingPlaceInspectionFinding.update({
+        where: { id: fid },
+        data: {
+          status: FindingStatus.RESOLVED,
+          resolution: d.resolution,
+          resolvedAt: new Date(),
+          resolvedById: a,
+        },
+      });
+      await this.hist(tx, id, "FINDING_RESOLVED", a, "Achado resolvido");
+      if (f.blocking)
+        publish(
+          "polling_place_inspection.blocking_finding_resolved",
+          current,
+          a,
+          { findingId: fid },
+        );
     });
-    if (!f) throw new NotFoundException("Achado não encontrado");
-    await this.prisma.pollingPlaceInspectionFinding.update({
-      where: { id: fid },
-      data: {
-        status: FindingStatus.RESOLVED,
-        resolution: d.resolution,
-        resolvedAt: new Date(),
-        resolvedById: a,
-      },
-    });
-    await this.hist(id, "FINDING_RESOLVED", a, "Achado resolvido");
-    if (f.blocking)
-      await this.emit(
-        "polling_place_inspection.blocking_finding_resolved",
-        await this.get(id),
-        a,
-        { findingId: fid },
-      );
-    return this.get(id);
   }
   async acceptRisk(id: string, fid: string, d: AcceptRiskDto, a: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    await this.prisma.pollingPlaceInspectionFinding.updateMany({
-      where: { id: fid, inspectionId: id },
-      data: {
-        status: FindingStatus.ACCEPTED,
-        riskAcceptanceReason: d.reason,
-        riskAcceptedById: a,
-        riskAcceptanceValidUntil: new Date(d.validUntil),
-      },
+    return this.mutate(id, d, async (tx) => {
+      await tx.pollingPlaceInspectionFinding.updateMany({
+        where: { id: fid, inspectionId: id },
+        data: {
+          status: FindingStatus.ACCEPTED,
+          riskAcceptanceReason: d.reason,
+          riskAcceptedById: a,
+          riskAcceptanceValidUntil: new Date(d.validUntil),
+        },
+      });
+      await this.hist(tx, id, "RISK_ACCEPTED", a, "Risco formalmente aceito");
     });
-    await this.hist(id, "RISK_ACCEPTED", a, "Risco formalmente aceito");
-    return this.get(id);
   }
   async evidence(id: string, d: EvidenceLinkDto, a: string) {
-    await this.current(id, d.expectedUpdatedAt);
-    if (d.remove)
-      await this.prisma.pollingPlaceInspectionEvidenceLink.updateMany({
-        where: {
-          inspectionId: id,
-          evidenceId: d.evidenceId,
-          targetType: d.targetType,
-          targetId: d.targetId,
-          removedAt: null,
-        },
-        data: { removedAt: new Date() },
-      });
-    else
-      await this.prisma.pollingPlaceInspectionEvidenceLink.upsert({
-        where: {
-          inspectionId_evidenceId_targetType_targetId: {
+    return this.mutate(id, d, async (tx) => {
+      if (d.remove)
+        await tx.pollingPlaceInspectionEvidenceLink.updateMany({
+          where: {
             inspectionId: id,
             evidenceId: d.evidenceId,
             targetType: d.targetType,
             targetId: d.targetId,
+            removedAt: null,
           },
-        },
-        create: {
-          inspectionId: id,
-          evidenceId: d.evidenceId,
-          targetType: d.targetType,
-          targetId: d.targetId,
-          linkedById: a,
-        },
-        update: { removedAt: null, linkedById: a, linkedAt: new Date() },
-      });
-    await this.hist(
-      id,
-      d.remove ? "EVIDENCE_UNLINKED" : "EVIDENCE_LINKED",
-      a,
-      d.remove ? "Evidência desvinculada" : "Evidência vinculada",
-    );
-    return this.get(id);
+          data: { removedAt: new Date() },
+        });
+      else
+        await tx.pollingPlaceInspectionEvidenceLink.upsert({
+          where: {
+            inspectionId_evidenceId_targetType_targetId: {
+              inspectionId: id,
+              evidenceId: d.evidenceId,
+              targetType: d.targetType,
+              targetId: d.targetId,
+            },
+          },
+          create: {
+            inspectionId: id,
+            evidenceId: d.evidenceId,
+            targetType: d.targetType,
+            targetId: d.targetId,
+            linkedById: a,
+          },
+          update: { removedAt: null, linkedById: a, linkedAt: new Date() },
+        });
+      await this.hist(
+        tx,
+        id,
+        d.remove ? "EVIDENCE_UNLINKED" : "EVIDENCE_LINKED",
+        a,
+        d.remove ? "Evidência desvinculada" : "Evidência vinculada",
+      );
+    });
   }
   async submit(id: string, d: ConcurrencyDto, a: string) {
-    const x = await this.current(id, d.expectedUpdatedAt);
-    if (x.status !== Status.IN_PROGRESS)
-      throw new BadRequestException(
-        "Somente vistoria em execução pode ser submetida",
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = current;
+      if (x.status !== Status.IN_PROGRESS)
+        throw new BadRequestException(
+          "Somente vistoria em execução pode ser submetida",
+        );
+      const missing = x.responses.filter(
+        (r) =>
+          (r.required && r.answer === Answer.NOT_VERIFIED) ||
+          (r.answer === Answer.NOT_APPLICABLE && !r.justification),
       );
-    const missing = x.responses.filter(
-      (r) =>
-        (r.required && r.answer === Answer.NOT_VERIFIED) ||
-        (r.answer === Answer.NOT_APPLICABLE && !r.justification),
-    );
-    const ev = x.responses.filter(
-      (r) =>
-        r.evidenceRequired &&
-        nonCompliant.includes(r.answer) &&
-        !x.evidenceLinks.some(
-          (e) => e.targetType === "RESPONSE" && e.targetId === r.id,
-        ),
-    );
-    if (missing.length || ev.length)
-      throw new BadRequestException(
-        "Itens obrigatórios, justificativas ou evidências pendentes",
+      const ev = x.responses.filter(
+        (r) =>
+          r.evidenceRequired &&
+          nonCompliant.includes(r.answer) &&
+          !x.evidenceLinks.some(
+            (e) => e.targetType === "RESPONSE" && e.targetId === r.id,
+          ),
       );
-    const u = await this.transition(
-      id,
-      d,
-      a,
-      [Status.IN_PROGRESS],
-      Status.SUBMITTED,
-      "SUBMITTED",
-      "Vistoria submetida",
-      { submittedAt: new Date(), completedAt: new Date(), lastExecutorId: a },
-    );
-    await this.emit("polling_place_inspection.submitted", u, a);
-    return this.get(id);
+      if (missing.length || ev.length)
+        throw new BadRequestException(
+          "Itens obrigatórios, justificativas ou evidências pendentes",
+        );
+      const u = await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [Status.IN_PROGRESS],
+        Status.SUBMITTED,
+        "SUBMITTED",
+        "Vistoria submetida",
+        { submittedAt: new Date(), completedAt: new Date(), lastExecutorId: a },
+      );
+      publish("polling_place_inspection.submitted", u, a);
+    });
   }
   async approve(id: string, d: ApproveDto, a: string) {
-    const x = await this.current(id, d.expectedUpdatedAt);
-    if (x.status !== Status.SUBMITTED)
-      throw new BadRequestException(
-        "Somente vistoria submetida pode ser aprovada",
-      );
-    if (x.lastExecutorId === a)
-      throw new BadRequestException("Revisor deve ser diferente do executor");
-    if (d.fitness === Fitness.NOT_ASSESSED)
-      throw new BadRequestException("Aptidão explícita obrigatória");
-    if (x.findings.some((f) => f.blocking && open.includes(f.status)))
-      throw new BadRequestException(
-        "Pendência impeditiva aberta",
-      );
-    if (
-      d.fitness === Fitness.FIT &&
-      x.findings.some((f) => open.includes(f.status))
-    )
-      throw new BadRequestException("FIT não permite pendência aberta");
-    await this.prisma.$transaction([
-      this.prisma.pollingPlaceInspection.update({
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = current;
+      if (x.status !== Status.SUBMITTED)
+        throw new BadRequestException(
+          "Somente vistoria submetida pode ser aprovada",
+        );
+      if (x.lastExecutorId === a)
+        throw new BadRequestException("Revisor deve ser diferente do executor");
+      if (d.fitness === Fitness.NOT_ASSESSED)
+        throw new BadRequestException("Aptidão explícita obrigatória");
+      if (x.findings.some((f) => f.blocking && open.includes(f.status)))
+        throw new BadRequestException("Pendência impeditiva aberta");
+      if (
+        d.fitness === Fitness.FIT &&
+        x.findings.some((f) => open.includes(f.status))
+      )
+        throw new BadRequestException("FIT não permite pendência aberta");
+      await tx.pollingPlaceInspection.update({
         where: { id },
         data: {
           status: Status.APPROVED,
           fitness: d.fitness,
           approvedAt: new Date(),
         },
-      }),
-      this.prisma.pollingPlaceInspectionReview.create({
+      });
+      await tx.pollingPlaceInspectionReview.create({
         data: {
           inspectionId: id,
           reviewerId: a,
           decision: "APPROVED",
           fitness: d.fitness,
         },
-      }),
-      this.prisma.pollingPlaceInspectionHistory.create({
+      });
+      await tx.pollingPlaceInspectionHistory.create({
         data: {
           inspectionId: id,
           action: "APPROVED",
@@ -657,88 +689,145 @@ export class PollingPlaceInspectionsService {
           fromStatus: x.status,
           toStatus: Status.APPROVED,
         },
-      }),
-    ]);
-    await this.emit("polling_place_inspection.approved", x, a, {
-      fitness: d.fitness,
-    });
-    if (x.fitness !== d.fitness)
-      await this.emit("polling_place_inspection.fitness_changed", x, a, {
-        from: x.fitness,
-        to: d.fitness,
       });
-    return this.get(id);
+      publish("polling_place_inspection.approved", x, a, {
+        fitness: d.fitness,
+      });
+      if (x.fitness !== d.fitness)
+        publish("polling_place_inspection.fitness_changed", x, a, {
+          from: x.fitness,
+          to: d.fitness,
+        });
+    });
   }
   async requestChanges(id: string, d: DecisionDto, a: string) {
-    const x = await this.transition(
-      id,
-      d,
-      a,
-      [Status.SUBMITTED],
-      Status.CHANGES_REQUESTED,
-      "CHANGES_REQUESTED",
-      d.reason,
-    );
-    await this.prisma.pollingPlaceInspectionReview.create({
-      data: {
-        inspectionId: id,
-        reviewerId: a,
-        decision: "CHANGES_REQUESTED",
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [Status.SUBMITTED],
+        Status.CHANGES_REQUESTED,
+        "CHANGES_REQUESTED",
+        d.reason,
+      );
+      await tx.pollingPlaceInspectionReview.create({
+        data: {
+          inspectionId: id,
+          reviewerId: a,
+          decision: "CHANGES_REQUESTED",
+          reason: d.reason,
+        },
+      });
+      publish("polling_place_inspection.changes_requested", x, a, {
         reason: d.reason,
-      },
+      });
     });
-    await this.emit("polling_place_inspection.changes_requested", x, a, {
-      reason: d.reason,
-    });
-    return this.get(id);
   }
   async reopen(id: string, d: DecisionDto, a: string) {
-    const x = await this.transition(
-      id,
-      d,
-      a,
-      [Status.APPROVED],
-      Status.REOPENED,
-      "REOPENED",
-      d.reason,
-    );
-    await this.emit("polling_place_inspection.reopened", x, a, {
-      reason: d.reason,
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [Status.APPROVED],
+        Status.REOPENED,
+        "REOPENED",
+        d.reason,
+      );
+      publish("polling_place_inspection.reopened", x, a, {
+        reason: d.reason,
+      });
     });
-    return this.get(id);
   }
   async cancel(id: string, d: DecisionDto, a: string) {
-    const x = await this.transition(
-      id,
-      d,
-      a,
-      [
-        Status.DRAFT,
-        Status.SCHEDULED,
-        Status.IN_PROGRESS,
-        Status.CHANGES_REQUESTED,
-      ],
-      Status.CANCELLED,
-      "CANCELLED",
-      d.reason,
-    );
-    await this.emit("polling_place_inspection.cancelled", x, a, {
-      reason: d.reason,
+    return this.mutate(id, d, async (tx, current, publish) => {
+      const x = await this.transition(
+        tx,
+        current,
+        id,
+        a,
+        [
+          Status.DRAFT,
+          Status.SCHEDULED,
+          Status.IN_PROGRESS,
+          Status.CHANGES_REQUESTED,
+        ],
+        Status.CANCELLED,
+        "CANCELLED",
+        d.reason,
+      );
+      publish("polling_place_inspection.cancelled", x, a, {
+        reason: d.reason,
+      });
     });
-    return this.get(id);
   }
-
-  private async current(id: string, expected: string) {
-    const x = await this.prisma.pollingPlaceInspection.findUnique({
-      where: { id },
-      include,
+  private async mutate(
+    id: string,
+    d: ConcurrencyDto,
+    change: (
+      tx: Prisma.TransactionClient,
+      current: Inspection,
+      publish: PublishAfterCommit,
+    ) => Promise<void>,
+  ) {
+    const events: PendingEvent[] = [];
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.pollingPlaceInspection.findUnique({
+        where: { id },
+        include,
+      });
+      if (!current) throw new NotFoundException("Vistoria não encontrada");
+      const expectedAt = d.expectedUpdatedAt
+        ? new Date(d.expectedUpdatedAt)
+        : undefined;
+      if (
+        d.expectedVersion !== undefined
+          ? current.version !== d.expectedVersion
+          : !expectedAt || current.updatedAt.getTime() !== expectedAt.getTime()
+      ) {
+        throw this.staleVersion();
+      }
+      // A reserva serializa todas as escritas do agregado e reverte com a operação.
+      const updatedAt = new Date(
+        Math.max(Date.now(), current.updatedAt.getTime() + 1),
+      );
+      const claimed = await tx.pollingPlaceInspection.updateMany({
+        where: {
+          id,
+          version: current.version,
+          ...(d.expectedVersion === undefined ? { updatedAt: expectedAt } : {}),
+        },
+        data: { version: { increment: 1 }, updatedAt },
+      });
+      if (!claimed.count) throw this.staleVersion();
+      await change(tx, current, (name, inspection, actorId, extra) => {
+        events.push({ name, inspection, actorId, extra });
+      });
+      // Mantém o token legado estritamente crescente, mesmo no mesmo milissegundo.
+      return tx.pollingPlaceInspection.update({
+        where: { id },
+        data: {
+          updatedAt: new Date(Math.max(Date.now(), updatedAt.getTime())),
+        },
+        include,
+      });
     });
-    if (!x) throw new NotFoundException("Vistoria não encontrada");
-    if (x.updatedAt.toISOString() !== new Date(expected).toISOString())
-      throw new ConflictException("Vistoria alterada por outro usuário");
-    return x;
+    for (const event of events) {
+      await this.emit(event.name, event.inspection, event.actorId, event.extra);
+    }
+    return this.derived(updated);
+  }
+  private staleVersion() {
+    return new ConflictException({
+      code: "STALE_VERSION",
+      message: "Vistoria alterada por outro usuário",
+    });
   }
   private hist(
+    tx: Prisma.TransactionClient,
     id: string,
     action: string,
     actorId: string,
@@ -747,7 +836,7 @@ export class PollingPlaceInspectionsService {
     to?: Status,
     payload?: Prisma.InputJsonValue,
   ) {
-    return this.prisma.pollingPlaceInspectionHistory.create({
+    return tx.pollingPlaceInspectionHistory.create({
       data: {
         inspectionId: id,
         action,
