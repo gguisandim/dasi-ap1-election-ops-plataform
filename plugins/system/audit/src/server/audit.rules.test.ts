@@ -142,6 +142,14 @@ describe("buildAuditDiff", () => {
 });
 
 describe("partitionCategories", () => {
+  it("permite a categoria administrativa somente com users.read", () => {
+    expect(canReadCategory("access", ["audit.read", "users.read"])).toBe(true);
+    expect(canReadCategory("access", ["audit.read"])).toBe(false);
+    expect(partitionCategories(["access", "unknown"], ["audit.read", "users.read"])).toEqual({
+      allowed: ["access"], restricted: ["unknown"],
+    });
+  });
+
   it("allows mapped categories with the permission and denies the rest by default", () => {
     const access = partitionCategories(["incident", "asset", "unknown"], ["inventory.read"]);
     expect(access.allowed).toEqual(["asset"]);
