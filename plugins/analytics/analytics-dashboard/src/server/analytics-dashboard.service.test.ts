@@ -26,7 +26,7 @@ describe("AnalyticsDashboardService", () => {
     };
 
     eventBusMock = {
-      publish: vi.fn().mockResolvedValue(undefined),
+      emit: vi.fn().mockResolvedValue(undefined),
     };
 
     service = new AnalyticsDashboardService(prismaMock, eventBusMock);
@@ -60,11 +60,9 @@ describe("AnalyticsDashboardService", () => {
     expect(result.code).toBe("KPI_POLL_WORKERS");
     expect(result.status).toBe("ON_TRACK");
     expect(prismaMock.operationalKpi.create).toHaveBeenCalled();
-    expect(eventBusMock.publish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "analytics.kpi_calculated",
-        payload: expect.objectContaining({ kpiCode: "KPI_POLL_WORKERS" }),
-      }),
+    expect(eventBusMock.emit).toHaveBeenCalledWith(
+      "analytics.kpi_calculated",
+      expect.objectContaining({ kpiCode: "KPI_POLL_WORKERS" }),
     );
   });
 
@@ -113,10 +111,9 @@ describe("AnalyticsDashboardService", () => {
 
     expect(result.payload).toContain("code,name,category");
     expect(result.payload).toContain("KPI_TEST,Teste,OPERATIONS");
-    expect(eventBusMock.publish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "analytics.report_exported",
-      }),
+    expect(eventBusMock.emit).toHaveBeenCalledWith(
+      "analytics.report_exported",
+      expect.objectContaining({ reportId: "log-1" }),
     );
   });
 });

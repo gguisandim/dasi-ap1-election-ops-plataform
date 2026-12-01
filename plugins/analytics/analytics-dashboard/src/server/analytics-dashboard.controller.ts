@@ -7,14 +7,10 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
+  Req,
 } from "@nestjs/common";
-import {
-  CurrentUser,
-  Permissions,
-  PermissionsGuard,
-} from "@eops/security";
-import type { AuthenticatedUser } from "@eops/security";
+import { Permissions } from "@eops/security";
+import type { AuthenticatedRequest } from "@eops/security";
 import {
   CreateDashboardWidgetDto,
   CreateOperationalKpiDto,
@@ -24,7 +20,6 @@ import {
 import { AnalyticsDashboardService } from "./analytics-dashboard.service";
 
 @Controller("analytics-dashboard")
-@UseGuards(PermissionsGuard)
 export class AnalyticsDashboardController {
   constructor(private readonly service: AnalyticsDashboardService) {}
 
@@ -86,9 +81,9 @@ export class AnalyticsDashboardController {
   @Permissions("analytics.export")
   async exportReport(
     @Body() dto: ExportReportDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.exportReport(dto, user?.name || user?.id || "Sistema");
+    return this.service.exportReport(dto, request.user.id);
   }
 
   @Get("exports")

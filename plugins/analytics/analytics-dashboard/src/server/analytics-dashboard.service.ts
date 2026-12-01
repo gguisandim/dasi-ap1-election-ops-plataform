@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "@eops/database";
-import { EventBusService } from "@eops/event-bus";
+import { EventBus } from "@eops/event-bus";
 import { calculateKpiStatus, convertToCsv } from "@eops/shared";
 import type {
   CreateDashboardWidgetDto,
@@ -17,7 +17,7 @@ import type {
 export class AnalyticsDashboardService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly eventBus: EventBusService,
+    private readonly eventBus: EventBus,
   ) {}
 
   async getOverview(electionId?: string) {
@@ -99,15 +99,12 @@ export class AnalyticsDashboardService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "analytics.kpi_calculated",
-      payload: {
-        kpiCode: kpi.code,
-        category: kpi.category,
-        currentValue: kpi.currentValue,
-        targetValue: kpi.targetValue,
-        status: kpi.status,
-      },
+    await this.eventBus.emit("analytics.kpi_calculated", {
+      kpiCode: kpi.code,
+      category: kpi.category,
+      currentValue: kpi.currentValue,
+      targetValue: kpi.targetValue,
+      status: kpi.status,
     });
 
     return kpi;
@@ -134,15 +131,12 @@ export class AnalyticsDashboardService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "analytics.kpi_calculated",
-      payload: {
-        kpiCode: updated.code,
-        category: updated.category,
-        currentValue: updated.currentValue,
-        targetValue: updated.targetValue,
-        status: updated.status,
-      },
+    await this.eventBus.emit("analytics.kpi_calculated", {
+      kpiCode: updated.code,
+      category: updated.category,
+      currentValue: updated.currentValue,
+      targetValue: updated.targetValue,
+      status: updated.status,
     });
 
     return updated;
@@ -206,14 +200,11 @@ export class AnalyticsDashboardService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "analytics.report_exported",
-      payload: {
-        reportId: log.id,
-        format: log.format,
-        recordsCount: log.recordsCount,
-        exportedBy,
-      },
+    await this.eventBus.emit("analytics.report_exported", {
+      reportId: log.id,
+      format: log.format,
+      recordsCount: log.recordsCount,
+      exportedBy,
     });
 
     return {

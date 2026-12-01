@@ -1,4 +1,4 @@
-import type { PluginClient } from "@eops/plugin-sdk";
+import type { PlatformPlugin } from "@eops/plugin-sdk";
 import { analyticsDashboardManifest } from "./manifest";
 import {
   AnalyticsDashboardPage,
@@ -6,20 +6,20 @@ import {
   ReportExportsPage,
 } from "./client/pages";
 
-export const analyticsDashboardPlugin: PluginClient = {
+export const analyticsDashboardPlugin: PlatformPlugin = {
   manifest: analyticsDashboardManifest,
   routes: [
     {
       path: "/analytics-dashboard",
-      component: AnalyticsDashboardPage,
+      Component: AnalyticsDashboardPage,
     },
     {
       path: "/analytics-dashboard/kpis",
-      component: OperationalKpisManagementPage,
+      Component: OperationalKpisManagementPage,
     },
     {
       path: "/analytics-dashboard/exports",
-      component: ReportExportsPage,
+      Component: ReportExportsPage,
     },
   ],
 };
