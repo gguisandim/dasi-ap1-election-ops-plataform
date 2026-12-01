@@ -30,7 +30,7 @@ export const urnaIntegrityApi = {
   async getDashboard(electionId?: string): Promise<DashboardResponse> {
     const q = electionId ? `?electionId=${encodeURIComponent(electionId)}` : "";
     const res = await apiClient.get<DashboardResponse>(`/urna-integrity/dashboard${q}`);
-    return res.data;
+    return res;
   },
 
   async listSessions(params: {
@@ -47,12 +47,12 @@ export const urnaIntegrityApi = {
 
     const suffix = query.toString() ? `?${query.toString()}` : "";
     const res = await apiClient.get<UrnaIntegritySessionItem[]>(`/urna-integrity/sessions${suffix}`);
-    return res.data;
+    return res;
   },
 
   async getSession(id: string): Promise<SessionDetailsResponse> {
     const res = await apiClient.get<SessionDetailsResponse>(`/urna-integrity/sessions/${encodeURIComponent(id)}`);
-    return res.data;
+    return res;
   },
 
   async createSession(data: {
@@ -67,7 +67,7 @@ export const urnaIntegrityApi = {
     auditorEntity?: string;
   }): Promise<UrnaIntegritySessionItem> {
     const res = await apiClient.post<UrnaIntegritySessionItem>("/urna-integrity/sessions", data);
-    return res.data;
+    return res;
   },
 
   async updateSession(
@@ -82,7 +82,7 @@ export const urnaIntegrityApi = {
       `/urna-integrity/sessions/${encodeURIComponent(id)}`,
       data,
     );
-    return res.data;
+    return res;
   },
 
   async addBatch(
@@ -98,7 +98,7 @@ export const urnaIntegrityApi = {
       `/urna-integrity/sessions/${encodeURIComponent(sessionId)}/batches`,
       data,
     );
-    return res.data;
+    return res;
   },
 
   async typeBatch(
@@ -110,7 +110,7 @@ export const urnaIntegrityApi = {
       `/urna-integrity/sessions/${encodeURIComponent(sessionId)}/batches/${encodeURIComponent(batchId)}/type`,
       { typedBy },
     );
-    return res.data;
+    return res;
   },
 
   async verifyHash(
@@ -127,18 +127,18 @@ export const urnaIntegrityApi = {
       `/urna-integrity/sessions/${encodeURIComponent(sessionId)}/verify-hash`,
       data,
     );
-    return res.data;
+    return res;
   },
 
   async reconcileVotes(
     sessionId: string,
     computedVotes: Record<string, number>,
-  ): Promise<any> {
-    const res = await apiClient.post(
+  ): Promise<unknown> {
+    const res = await apiClient.post<unknown, { computedVotes: Record<string, number> }>(
       `/urna-integrity/sessions/${encodeURIComponent(sessionId)}/reconcile`,
       { computedVotes },
     );
-    return res.data;
+    return res;
   },
 
   async concludeSession(
@@ -152,12 +152,12 @@ export const urnaIntegrityApi = {
       `/urna-integrity/sessions/${encodeURIComponent(sessionId)}/conclude`,
       data,
     );
-    return res.data;
+    return res;
   },
 
   async listSealingDigests(): Promise<UrnaSealingDigestItem[]> {
     const res = await apiClient.get<UrnaSealingDigestItem[]>("/urna-integrity/sealing-digests");
-    return res.data;
+    return res;
   },
 
   async createSealingDigest(data: {
@@ -169,6 +169,6 @@ export const urnaIntegrityApi = {
     certificateInfo?: string;
   }): Promise<UrnaSealingDigestItem> {
     const res = await apiClient.post<UrnaSealingDigestItem>("/urna-integrity/sealing-digests", data);
-    return res.data;
+    return res;
   },
 };

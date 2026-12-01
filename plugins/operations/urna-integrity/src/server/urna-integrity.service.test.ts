@@ -37,7 +37,7 @@ describe("UrnaIntegrityService", () => {
     };
 
     eventBusMock = {
-      publish: vi.fn().mockResolvedValue(undefined),
+      emit: vi.fn().mockResolvedValue(undefined),
     };
 
     service = new UrnaIntegrityService(prismaMock, eventBusMock);
@@ -72,10 +72,9 @@ describe("UrnaIntegrityService", () => {
 
     expect(result.code).toBe("AUD-2026-0002");
     expect(prismaMock.urnaIntegritySession.create).toHaveBeenCalled();
-    expect(eventBusMock.publish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "urna_integrity.session_scheduled",
-      }),
+    expect(eventBusMock.emit).toHaveBeenCalledWith(
+      "urna_integrity.session_scheduled",
+      expect.objectContaining({ sessionId: "session-123" }),
     );
   });
 
@@ -125,11 +124,9 @@ describe("UrnaIntegrityService", () => {
 
     expect(res.reconciliation.isConsistent).toBe(true);
     expect(res.reconciliation.discrepancyCount).toBe(0);
-    expect(eventBusMock.publish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "urna_integrity.reconciled",
-        payload: expect.objectContaining({ discrepancyCount: 0 }),
-      }),
+    expect(eventBusMock.emit).toHaveBeenCalledWith(
+      "urna_integrity.reconciled",
+      expect.objectContaining({ discrepancyCount: 0 }),
     );
   });
 

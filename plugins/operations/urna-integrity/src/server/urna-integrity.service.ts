@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "@eops/database";
-import { EventBusService } from "@eops/event-bus";
+import { EventBus } from "@eops/event-bus";
 import {
   generateAuditSessionCode,
   reconcileUrnaVotes,
@@ -25,7 +25,7 @@ import type {
 export class UrnaIntegrityService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly eventBus: EventBusService,
+    private readonly eventBus: EventBus,
   ) {}
 
   async getDashboard(electionId?: string) {
@@ -159,18 +159,15 @@ export class UrnaIntegrityService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "urna_integrity.session_scheduled",
-      payload: {
-        sessionId: session.id,
-        code: session.code,
-        electionId: session.electionId,
-        electoralZoneId: session.electoralZoneId,
-        pollingSectionId: session.pollingSectionId,
-        urnaSerialNumber: session.urnaSerialNumber,
-        modality: session.modality,
-        actorId,
-      },
+    await this.eventBus.emit("urna_integrity.session_scheduled", {
+      sessionId: session.id,
+      code: session.code,
+      electionId: session.electionId,
+      electoralZoneId: session.electoralZoneId,
+      pollingSectionId: session.pollingSectionId,
+      urnaSerialNumber: session.urnaSerialNumber,
+      modality: session.modality,
+      actorId,
     });
 
     return session;
@@ -194,14 +191,11 @@ export class UrnaIntegrityService {
     });
 
     if (dto.status === "PREPARATION") {
-      await this.eventBus.publish({
-        name: "urna_integrity.preparation_started",
-        payload: {
-          sessionId: updated.id,
-          urnaSerialNumber: updated.urnaSerialNumber,
-          zeresimaVerified: updated.zeresimaVerified,
-          actorId,
-        },
+      await this.eventBus.emit("urna_integrity.preparation_started", {
+        sessionId: updated.id,
+        urnaSerialNumber: updated.urnaSerialNumber,
+        zeresimaVerified: updated.zeresimaVerified,
+        actorId,
       });
     }
 
@@ -251,14 +245,11 @@ export class UrnaIntegrityService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "urna_integrity.batch_typed",
-      payload: {
-        sessionId,
-        batchNumber: updated.batchNumber,
-        totalBallots: updated.totalBallots,
-        typedBy: dto.typedBy,
-      },
+    await this.eventBus.emit("urna_integrity.batch_typed", {
+      sessionId,
+      batchNumber: updated.batchNumber,
+      totalBallots: updated.totalBallots,
+      typedBy: dto.typedBy,
     });
 
     return updated;
@@ -304,15 +295,12 @@ export class UrnaIntegrityService {
       });
     }
 
-    await this.eventBus.publish({
-      name: "urna_integrity.hash_verified",
-      payload: {
-        sessionId,
-        softwareComponent: dto.softwareComponent,
-        status,
-        computedHash: dto.computedHash,
-        actorId,
-      },
+    await this.eventBus.emit("urna_integrity.hash_verified", {
+      sessionId,
+      softwareComponent: dto.softwareComponent,
+      status,
+      computedHash: dto.computedHash,
+      actorId,
     });
 
     return verification;
@@ -366,15 +354,12 @@ export class UrnaIntegrityService {
       });
     }
 
-    await this.eventBus.publish({
-      name: "urna_integrity.reconciled",
-      payload: {
-        sessionId,
-        discrepancyCount: reconciliation.discrepancyCount,
-        totalExpectedVotes: reconciliation.totalExpectedVotes,
-        totalComputedVotes: reconciliation.totalComputedVotes,
-        actorId,
-      },
+    await this.eventBus.emit("urna_integrity.reconciled", {
+      sessionId,
+      discrepancyCount: reconciliation.discrepancyCount,
+      totalExpectedVotes: reconciliation.totalExpectedVotes,
+      totalComputedVotes: reconciliation.totalComputedVotes,
+      actorId,
     });
 
     return {
@@ -413,15 +398,12 @@ export class UrnaIntegrityService {
       },
     });
 
-    await this.eventBus.publish({
-      name: "urna_integrity.concluded",
-      payload: {
-        sessionId,
-        status: dto.status,
-        discrepancyCount: session.discrepancyCount,
-        auditorName: session.auditorName,
-        actorId,
-      },
+    await this.eventBus.emit("urna_integrity.concluded", {
+      sessionId,
+      status: dto.status,
+      discrepancyCount: session.discrepancyCount,
+      auditorName: session.auditorName,
+      actorId,
     });
 
     return updated;

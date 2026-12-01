@@ -1,4 +1,4 @@
-import type { PluginClient } from "@eops/plugin-sdk";
+import type { PlatformPlugin } from "@eops/plugin-sdk";
 import { urnaIntegrityManifest } from "./manifest";
 import {
   UrnaIntegrityDashboardPage,
@@ -8,28 +8,28 @@ import { UrnaIntegrityCockpitPage } from "./client/cockpit";
 import { CreateUrnaSessionPage } from "./client/new-session";
 import { UrnaSealingDigestsPage } from "./client/digests";
 
-export const urnaIntegrityPlugin: PluginClient = {
+export const urnaIntegrityPlugin: PlatformPlugin = {
   manifest: urnaIntegrityManifest,
   routes: [
     {
       path: "/urna-integrity",
-      component: UrnaIntegrityDashboardPage,
+      Component: UrnaIntegrityDashboardPage,
     },
     {
       path: "/urna-integrity/sessions",
-      component: UrnaIntegritySessionsPage,
+      Component: UrnaIntegritySessionsPage,
     },
     {
       path: "/urna-integrity/sessions/new",
-      component: CreateUrnaSessionPage,
+      Component: CreateUrnaSessionPage,
     },
     {
       path: "/urna-integrity/sessions/:id",
-      component: UrnaIntegrityCockpitPage,
+      Component: UrnaIntegrityCockpitPage,
     },
     {
       path: "/urna-integrity/digests",
-      component: UrnaSealingDigestsPage,
+      Component: UrnaSealingDigestsPage,
     },
   ],
 };

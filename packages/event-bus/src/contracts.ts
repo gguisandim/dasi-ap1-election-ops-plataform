@@ -25,7 +25,6 @@ interface IncidentTicketEventPayload {
 }
 
 export interface DomainEventMap {
-  "urna_integrity.concluded": { entityId:string; auditId:string; urnSerialNumber:string; status:string; actorId:string; };
   "urna_integrity.divergence_detected": { entityId:string; auditId:string; urnSerialNumber:string; count:number; actorId:string; };
   "external_api.sync_completed": { entityId: string; syncLogId: string; source: string; readCount: number; rejectedCount: number; status: string; };
   "external_api.sync_failed": { entityId: string; syncLogId: string; source: string; error: string; };

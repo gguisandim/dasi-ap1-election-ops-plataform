@@ -6,14 +6,10 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
+  Req,
 } from "@nestjs/common";
-import {
-  CurrentUser,
-  Permissions,
-  PermissionsGuard,
-} from "@eops/security";
-import type { AuthenticatedUser } from "@eops/security";
+import { Permissions } from "@eops/security";
+import type { AuthenticatedRequest } from "@eops/security";
 import {
   ConcludeSessionDto,
   CreateMockBallotBatchDto,
@@ -27,7 +23,6 @@ import {
 import { UrnaIntegrityService } from "./urna-integrity.service";
 
 @Controller("urna-integrity")
-@UseGuards(PermissionsGuard)
 export class UrnaIntegrityController {
   constructor(private readonly service: UrnaIntegrityService) {}
 
@@ -57,9 +52,9 @@ export class UrnaIntegrityController {
   @Permissions("urna-integrity.manage")
   async createSession(
     @Body() dto: CreateUrnaSessionDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.createSession(dto, user?.id);
+    return this.service.createSession(dto, request.user.id);
   }
 
   @Get("sessions/:id")
@@ -73,9 +68,9 @@ export class UrnaIntegrityController {
   async updateSession(
     @Param("id") id: string,
     @Body() dto: UpdateUrnaSessionDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.updateSession(id, dto, user?.id);
+    return this.service.updateSession(id, dto, request.user.id);
   }
 
   @Post("sessions/:id/batches")
@@ -102,9 +97,9 @@ export class UrnaIntegrityController {
   async verifyHash(
     @Param("id") id: string,
     @Body() dto: VerifyHashDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.verifyHash(id, dto, user?.id);
+    return this.service.verifyHash(id, dto, request.user.id);
   }
 
   @Post("sessions/:id/reconcile")
@@ -112,9 +107,9 @@ export class UrnaIntegrityController {
   async reconcileVotes(
     @Param("id") id: string,
     @Body() dto: ReconcileVotesDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.reconcileVotes(id, dto, user?.id);
+    return this.service.reconcileVotes(id, dto, request.user.id);
   }
 
   @Post("sessions/:id/conclude")
@@ -122,9 +117,9 @@ export class UrnaIntegrityController {
   async concludeSession(
     @Param("id") id: string,
     @Body() dto: ConcludeSessionDto,
-    @CurrentUser() user?: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.concludeSession(id, dto, user?.id);
+    return this.service.concludeSession(id, dto, request.user.id);
   }
 
   @Get("sealing-digests")
