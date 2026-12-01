@@ -1,1 +1,1 @@
-export { InventoryModule } from "./inventory.module";
+export { InventoryModule, InventoryService } from "./inventory.module";

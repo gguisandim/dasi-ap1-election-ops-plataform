@@ -9,7 +9,7 @@ import {
   uniqueSuffix,
   type Role,
 } from "./helpers/api";
-import { loginAs } from "./helpers/ui";
+import { expandModuleCategory, loginAs } from "./helpers/ui";
 
 /**
  * E2E-6 — RBAC por perfil.
@@ -112,7 +112,7 @@ test.describe("RBAC por perfil", () => {
     });
     expect(
       await statusOf(request, "operator", "POST", `/incidents/${incident.id}/acknowledge`),
-    ).toBe(200);
+    ).toBe(201);
 
     expect(await statusOf(request, "operator", "POST", "/inventory", {})).toBe(403);
     expect(
@@ -122,8 +122,10 @@ test.describe("RBAC por perfil", () => {
 
     // O módulo de auditoria não aparece na navegação sem a permissão de leitura.
     await loginAs(page, "operator");
-    await expect(page.locator('a[href="/audit"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/incidents"]').first()).toBeVisible();
+    const systemNavigation = await expandModuleCategory(page, "Sistema");
+    await expect(systemNavigation.locator('a[href="/audit"]')).toHaveCount(0);
+    const monitoringNavigation = await expandModuleCategory(page, "Monitoramento");
+    await expect(monitoringNavigation.locator('a[href="/incidents"]')).toBeVisible();
   });
 
   test("TECHNICIAN atua em campo e não cria incidente nem aprova recurso", async ({
@@ -177,7 +179,8 @@ test.describe("RBAC por perfil", () => {
 
     // A auditoria é legível pelo perfil de consulta e navegável.
     await loginAs(page, "viewer");
-    await expect(page.locator('a[href="/audit"]').first()).toBeVisible();
+    const navigation = await expandModuleCategory(page, "Sistema");
+    await expect(navigation.locator('a[href="/audit"]')).toBeVisible();
     await page.goto("/audit");
     await expect(page.getByRole("heading").first()).toBeVisible();
   });

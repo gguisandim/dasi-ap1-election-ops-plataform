@@ -742,6 +742,14 @@ export function metricKind(metric: ReportMetric): ReportDeepLinkKind {
   return METRIC_SPECS[metric].kind;
 }
 
+/** Restringe a observação ao escopo sem alterar os rótulos alinhados do bucket. */
+function scopedRange(range: BucketRange, scope: ReportsScope): BucketRange {
+  return {
+    start: new Date(Math.max(range.start.getTime(), scope.from.getTime())),
+    end: new Date(Math.min(range.end.getTime(), scope.to.getTime())),
+  };
+}
+
 /** Serie temporal de uma metrica com eixo continuo e totais do periodo. */
 export async function seriesFor(
   prisma: PrismaService,
@@ -759,7 +767,7 @@ export async function seriesFor(
     scope.from,
     scope.to,
     ranges,
-    (range) => spec.point(rows, range, now),
+    (range) => spec.point(rows, scopedRange(range, scope), now),
     () => spec.point(rows, { start: scope.from, end: scope.to }, now),
   );
 }
@@ -786,7 +794,10 @@ export async function drilldownFor(
 ): Promise<DrilldownResult> {
   const spec = METRIC_SPECS[metric];
   const rows = await spec.load(prisma, scope);
-  const qualifying = spec.qualifying(rows, range, new Date());
+  const observedRange = scopedRange(range, scope);
+  const qualifying = observedRange.start.getTime() < observedRange.end.getTime()
+    ? spec.qualifying(rows, observedRange, new Date())
+    : [];
   return {
     metric,
     bucketStart: range.start.toISOString(),

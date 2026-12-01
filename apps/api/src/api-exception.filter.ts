@@ -41,9 +41,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     response.status(statusCode).json({
       statusCode,
       code:
+        source.code ??
         source.error ??
         (statusCode === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR"),
       message,
+      ...(source.details !== undefined ? { details: source.details } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
     });

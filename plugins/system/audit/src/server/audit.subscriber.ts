@@ -11,6 +11,11 @@ import {
 } from "./audit.rules";
 
 export function inferAuditAction(eventName: string): AuditAction {
+  if (eventName === "contingency.call_opened") return AuditAction.CREATE;
+  if (eventName === "contingency.reserve_allocated" || eventName === "contingency.supply_moved") return AuditAction.ASSIGN;
+  if (eventName.startsWith("contingency.") && eventName !== "contingency.call_updated") {
+    if (!eventName.includes("supply")) return AuditAction.STATUS_CHANGE;
+  }
   if (eventName.endsWith(".created") || eventName.endsWith(".category_created")) return AuditAction.CREATE;
   if (eventName.endsWith(".assigned") || eventName.endsWith(".moved") || eventName.includes("assignment")) return AuditAction.ASSIGN;
   if (
@@ -25,6 +30,8 @@ export function inferAuditAction(eventName: string): AuditAction {
 }
 
 export function inferEntityType(eventName: string): string {
+  if (eventName === "contingency.supply_moved") return "CriticalSupplyMovement";
+  if (eventName === "contingency.supply_stock_low") return "CriticalSupply";
   if (eventName.startsWith("incident.category_")) return "IncidentCategory";
   if (eventName === "command_center.snapshot_created")
     return "CommandCenterSnapshot";
@@ -50,6 +57,7 @@ export function inferEntityType(eventName: string): string {
     task: "Task",
     shift: "FieldShift",
     resource_request: "ResourceRequest",
+    contingency: "ContingencyCall",
     postmortem: "Postmortem",
     command_center: "CommandCenterSnapshot",
   };
@@ -107,7 +115,11 @@ export class AuditSubscriber implements OnModuleInit {
         electoralZoneId: scope.electoralZoneId,
         oldData: truncateAuditPayload(oldData) as Prisma.InputJsonValue | undefined,
         newData: truncateAuditPayload(newData) as Prisma.InputJsonValue,
-        metadata: truncateAuditPayload(sanitizeAuditValue({ occurredAt: event.occurredAt.toISOString() })) as Prisma.InputJsonValue,
+        metadata: truncateAuditPayload(sanitizeAuditValue({
+          occurredAt: event.occurredAt.toISOString(),
+          isSimulated: payload.isSimulated === true || event.name.startsWith("simulated_incident."),
+          ...(typeof payload.simulationId === "string" ? { simulationId: payload.simulationId } : {}),
+        })) as Prisma.InputJsonValue,
         createdAt: event.occurredAt,
       },
     });

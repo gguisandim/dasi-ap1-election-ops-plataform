@@ -42,11 +42,13 @@ interface StateTransition {
   from: string;
   to: string;
   durationSeconds: number | null;
+  circuitId: string | null;
+  occurredAt: string;
 }
 
 interface PointSla {
   uptimePercent: number | null;
-  downtimeMinutes: number;
+  offlineMinutes: number;
   unknownMinutes: number;
   observedMinutes: number;
 }
@@ -196,7 +198,8 @@ test.describe("transmissão: queda, failover, recuperação e analytics", () => 
     // Um segundo failover ativo no mesmo ponto é recusado.
     expect(
       await statusOf(request, "admin", "POST", `/transmission/${point.id}/failover`, {
-        toCircuitId: primary.id,
+        fromCircuitId: primary.id,
+        toCircuitId: backup.id,
         reason: "Tentativa concorrente de failover.",
       }),
     ).toBe(409);
@@ -231,24 +234,55 @@ test.describe("transmissão: queda, failover, recuperação e analytics", () => 
       ),
     ).toBe(false);
 
-    // 9. SLA do ponto considera o intervalo observado; UNKNOWN fica separado.
-    const sla = await apiGet<PointSla>(request, "admin", `/transmission/${point.id}/sla`);
-    expect(sla.observedMinutes).toBeGreaterThanOrEqual(0);
-    expect(sla.unknownMinutes).toBeGreaterThanOrEqual(0);
-    expect(sla.downtimeMinutes).toBeGreaterThan(0);
-    if (sla.uptimePercent !== null) {
-      expect(sla.uptimePercent).toBeGreaterThanOrEqual(0);
-      expect(sla.uptimePercent).toBeLessThanOrEqual(100);
-    }
+    // 9. O intervalo da queda vem do histórico do ponto e o SLA o mede
+    // com precisão de décimos de minuto, inclusive quando a queda é breve.
+    const history = await apiGet<StateTransition[]>(
+      request, "admin", `/transmission/${point.id}/state-history`,
+    );
+    const outage = history.find((entry) => entry.circuitId === null && entry.to === "OFFLINE");
+    const restoredTransition = history.find(
+      (entry) => entry.circuitId === null && entry.from === "OFFLINE" && entry.to === "ONLINE",
+    );
+    if (!outage || !restoredTransition) throw new Error("O histórico do ponto deve registrar queda e recuperação.");
+    const intervalMs = Date.parse(restoredTransition.occurredAt) - Date.parse(outage.occurredAt);
+    expect(intervalMs).toBeGreaterThan(0);
+    const offlineMinutes = Math.round(intervalMs / 6000) / 10;
+    const sla = await apiGet<PointSla>(request, "admin", `/transmission/${point.id}/sla`, {
+      from: outage.occurredAt,
+      to: restoredTransition.occurredAt,
+    });
+    expect(sla).toMatchObject({ offlineMinutes, observedMinutes: offlineMinutes, unknownMinutes: 0, uptimePercent: 0 });
 
     // 10. Analytics agregado responde com o histórico já registrado.
-    const analytics = await apiGet<{ generatedAt: string; points?: unknown[] }>(
+    const analytics = await apiGet<{
+      mttrSeconds: number | null;
+      byZone: Array<{ zoneId: string; pointCount: number }>;
+      byProvider: Array<{
+        providerId: string;
+        code: string;
+        circuitCount: number;
+        failoverCount: number;
+        circuits: Array<{ circuitId: string }>;
+      }>;
+    }>(
       request,
       "admin",
       "/transmission/analytics",
-      { electionId: context.electionId },
+      { electionId: context.electionId, from: outage.occurredAt, to: ahead(1) },
     );
-    expect(analytics.generatedAt).toBeTruthy();
+    const zoneAnalytics = analytics.byZone.find((zone) => zone.zoneId === context.zoneId);
+    expect(zoneAnalytics?.pointCount).toBeGreaterThan(0);
+    expect(analytics.mttrSeconds).toBeGreaterThanOrEqual(0);
+    expect(analytics.byProvider).toContainEqual(expect.objectContaining({
+      providerId: provider.id,
+      code: provider.code,
+      circuitCount: 2,
+      failoverCount: 1,
+      circuits: expect.arrayContaining([
+        expect.objectContaining({ circuitId: primary.id }),
+        expect.objectContaining({ circuitId: backup.id }),
+      ]),
+    }));
 
     // 11. O detalhe do ponto é navegável e mostra a identificação real.
     await loginAs(page, "admin");

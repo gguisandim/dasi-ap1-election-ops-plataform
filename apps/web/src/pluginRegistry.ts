@@ -21,10 +21,17 @@ import { riskManagementPlugin } from "@eops/plugin-risk-management";
 import { shiftsPlugin } from "@eops/plugin-shifts";
 import { shiftHandoversPlugin } from "@eops/plugin-shift-handovers";
 import { preparationChecklistsPlugin } from "@eops/plugin-preparation-checklists";
+import { pollingPlaceInspectionsPlugin } from "@eops/plugin-polling-place-inspections";
+import { contingencySuppliesPlugin } from "@eops/plugin-contingency-supplies";
+import { pollWorkersPlugin } from "@eops/plugin-poll-workers";
+import { closureReconciliationPlugin } from "@eops/plugin-closure-reconciliation";
 import { tasksPlugin } from "@eops/plugin-tasks";
 import { commandCenterPlugin } from "@eops/plugin-command-center";
 import { resourceRequestsPlugin } from "@eops/plugin-resource-requests";
 import { postmortemsPlugin } from "@eops/plugin-postmortems";
+import { externalApiPlugin } from "@eops/plugin-external-api";
+import { urnaIntegrityPlugin } from "@eops/plugin-urna-integrity";
+import { analyticsDashboardPlugin } from "@eops/plugin-analytics-dashboard";
 
 export const plugins: PlatformPlugin[] = [
   electionsPlugin,
@@ -39,9 +46,16 @@ export const plugins: PlatformPlugin[] = [
   shiftsPlugin,
   shiftHandoversPlugin,
   preparationChecklistsPlugin,
+  pollingPlaceInspectionsPlugin,
+  contingencySuppliesPlugin,
+  pollWorkersPlugin,
+  closureReconciliationPlugin,
   tasksPlugin,
   resourceRequestsPlugin,
   postmortemsPlugin,
+  externalApiPlugin,
+  urnaIntegrityPlugin,
+  analyticsDashboardPlugin,
   routesPlugin,
   inventoryPlugin,
   incidentsPlugin,

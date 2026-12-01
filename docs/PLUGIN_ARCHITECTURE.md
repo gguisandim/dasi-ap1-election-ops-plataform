@@ -83,7 +83,7 @@ São proibidos:
 
 ## Build e runtime
 
-Durante desenvolvimento, TypeScript resolve os tipos pelos entrypoints fonte declarados. O build da API compila a árvore estática e `scripts/sync-server-workspace-dist.mjs` materializa os artefatos CommonJS nos `dist/` dos workspaces produtores. Assim, Node resolve os mesmos nomes públicos em produção sem depender de arquivos TypeScript ou caminhos físicos internos.
+Durante desenvolvimento, os packages podem expor entrypoints fonte TypeScript; o processo da API carrega `tsx` para resolver esses módulos e seus imports relativos. O build da API compila a árvore estática e `scripts/sync-server-workspace-dist.mjs` materializa os artefatos CommonJS nos `dist/` dos workspaces produtores. Assim, Node resolve os mesmos nomes públicos em produção sem depender de arquivos TypeScript ou caminhos físicos internos.
 
 ## Categorias
 

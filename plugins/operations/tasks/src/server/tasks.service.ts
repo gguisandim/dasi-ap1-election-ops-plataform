@@ -325,18 +325,23 @@ export class TasksService {
   async updateTask(id: string, dto: UpdateTaskDto, actorId: string) {
     const current = await this.prisma.task.findUnique({
       where: { id },
-      include: { dependencies: { include: { dependsOn: { select: { status: true } } } }, subtasks: { select: { status: true } }, labels: { include: { label: { select: { id: true, name: true } } } } },
+      include: { dependencies: { include: { dependsOn: { select: { status: true } } } }, parent: { select: { electionId: true } }, subtasks: { select: { status: true, electionId: true } }, labels: { include: { label: { select: { id: true, name: true } } } } },
     });
     if (!current) throw new NotFoundException("Tarefa não encontrada.");
     if (dto.assigneeId) await this.requireActiveUser(dto.assigneeId);
     if (dto.requiredSpecialtyIds) await this.requireActiveSpecialties(dto.requiredSpecialtyIds);
     const electionId = dto.electionId ?? current.electionId;
+    if (electionId !== current.electionId) {
+      if (current.parent && current.parent.electionId !== electionId) throw new BadRequestException("A subtarefa precisa pertencer ao mesmo pleito do pai.");
+      if (current.subtasks.some((subtask) => subtask.electionId !== electionId)) throw new BadRequestException("A tarefa precisa pertencer ao mesmo pleito das subtarefas.");
+    }
     const zoneId = dto.electoralZoneId === undefined ? current.electoralZoneId ?? undefined : dto.electoralZoneId ?? undefined;
     const placeId = dto.pollingPlaceId === undefined ? current.pollingPlaceId ?? undefined : dto.pollingPlaceId ?? undefined;
     const electoralZoneId = await this.validateLocation(electionId, zoneId, placeId);
     if (dto.status === TaskStatus.DONE && hasUnfinishedDependencies(current)) throw new BadRequestException("Conclua as tarefas dependentes antes de concluir esta tarefa.");
     if (dto.status === TaskStatus.DONE && hasUnfinishedSubtasks(current)) throw new BadRequestException("Conclua as subtarefas antes de concluir esta tarefa.");
-    if (dto.milestoneId) await this.requireMilestoneInElection(dto.milestoneId, electionId);
+    const milestoneId = dto.milestoneId === undefined ? current.milestoneId : dto.milestoneId;
+    if (milestoneId && (dto.milestoneId !== undefined || electionId !== current.electionId)) await this.requireMilestoneInElection(milestoneId, electionId);
     const labelIds = dto.labelIds === undefined ? undefined : [...new Set(dto.labelIds)];
     if (labelIds?.length) await this.requireLabels(labelIds);
     const nextStatus = dto.status ?? current.status;

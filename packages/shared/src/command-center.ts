@@ -8,6 +8,119 @@
 
 export type OperationalHealth = "NORMAL" | "ATTENTION" | "CRITICAL";
 
+export type ImpactEntityType = "POLLING_PLACE" | "VEHICLE" | "FIELD_TEAM" | "ASSET";
+
+export const IMPACT_RELATION_ORDER = [
+  "ROUTE_STOP",
+  "ROUTE_DELIVERY",
+  "ROUTE_VEHICLE",
+  "ROUTE_ALLOCATION",
+  "DELIVERY_ITEM_ASSET",
+  "TASK_POLLING_PLACE",
+  "TASK_DISPATCH",
+  "DISPATCH_POLLING_PLACE",
+  "DISPATCH_TEAM",
+] as const;
+
+export type ImpactRelationOrigin = (typeof IMPACT_RELATION_ORDER)[number];
+
+export const IMPACT_ENTITY_LABELS: Record<ImpactEntityType, string> = {
+  POLLING_PLACE: "Local de votação",
+  VEHICLE: "Veículo",
+  FIELD_TEAM: "Equipe de campo",
+  ASSET: "Ativo",
+};
+
+export const IMPACT_RELATION_LABELS: Record<ImpactRelationOrigin, string> = {
+  ROUTE_STOP: "Parada no local",
+  ROUTE_DELIVERY: "Entrega no local",
+  ROUTE_VEHICLE: "Veículo da rota",
+  ROUTE_ALLOCATION: "Alocação de equipe",
+  DELIVERY_ITEM_ASSET: "Ativo em entrega",
+  TASK_POLLING_PLACE: "Tarefa no local",
+  TASK_DISPATCH: "Tarefa de despacho",
+  DISPATCH_POLLING_PLACE: "Operação no local",
+  DISPATCH_TEAM: "Operação da equipe",
+};
+
+export interface ImpactRelation {
+  origin: ImpactRelationOrigin;
+  label: string;
+  detail: string | null;
+}
+
+export interface ImpactEntityRef {
+  type: ImpactEntityType;
+  id: string;
+  label: string;
+  detail: string | null;
+  status: string;
+  unavailable: boolean;
+  unavailableReason: string | null;
+  deepLink: string;
+}
+export type ImpactCatalogItem = ImpactEntityRef;
+export interface ImpactRoute {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  plannedDeparture: string | null;
+  destinationName: string;
+  relations: ImpactRelation[];
+  deepLink: string;
+}
+
+export interface ImpactTask {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueAt: string | null;
+  relations: ImpactRelation[];
+  deepLink: string;
+}
+
+export interface ImpactOperation {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  requestedAt: string;
+  teamName: string;
+  relations: ImpactRelation[];
+  deepLink: string;
+}
+
+export type ImpactSection<T> =
+  | { available: true; items: T[] }
+  | { available: false; reason: "FORBIDDEN"; items: [] };
+
+export type ImpactCatalogSection = ImpactSection<ImpactCatalogItem>;
+
+export interface ImpactCatalog {
+  generatedAt: string;
+  scope: { electionId: string | null };
+  sections: {
+    pollingPlaces: ImpactCatalogSection;
+    vehicles: ImpactCatalogSection;
+    teams: ImpactCatalogSection;
+    assets: ImpactCatalogSection;
+  };
+}
+
+export interface ImpactAnalysis {
+  generatedAt: string;
+  scope: { electionId: string | null };
+  entity: ImpactEntityRef;
+  sections: {
+    routes: ImpactSection<ImpactRoute>;
+    tasks: ImpactSection<ImpactTask>;
+    operations: ImpactSection<ImpactOperation>;
+  };
+  totals: { routes: number; tasks: number; operations: number };
+}
+
 export type OperationalAttentionSource =
   | "INCIDENT"
   | "TRANSMISSION"

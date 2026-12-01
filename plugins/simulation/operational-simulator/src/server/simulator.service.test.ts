@@ -124,6 +124,44 @@ describe("SimulatorService", () => {
     expect(result.score).toBeNull();
   });
 
+  it.each(["finish", "cancel", "fail"] as const)("não grava ativos em execução seca ao encerrar com %s", async (action) => {
+    const tx = txClient();
+    const service = new SimulatorService(prismaWith(tx));
+    vi.spyOn(service, "get").mockResolvedValue(scenarioSimulation([], {
+      events: [{
+        assetId: "asset-1",
+        eventType: "ASSET_FAILURE",
+        result: "APPLIED",
+        payload: { applied: false, previousStatus: AssetStatus.AVAILABLE, previousCondition: AssetCondition.GOOD },
+      }],
+    }) as never);
+
+    if (action === "fail") await service.fail("sim-12345", { reason: "Falha planejada" }, "actor-1");
+    else await service[action]("sim-12345", "actor-1");
+
+    expect(tx.asset.update).not.toHaveBeenCalled();
+  });
+
+  it("restaura o primeiro estado real do ativo a partir dos eventos legados", async () => {
+    const tx = txClient();
+    const service = new SimulatorService(prismaWith(tx));
+    vi.spyOn(service, "get").mockResolvedValue(simulation({
+      status: SimulationStatus.RUNNING,
+      events: [
+        { assetId: "asset-1", eventType: "INCIDENT_CREATE", payload: { applied: false, previousStatus: AssetStatus.AVAILABLE, previousCondition: AssetCondition.GOOD } },
+        { assetId: "asset-1", eventType: "INCIDENT_CREATE", payload: { applied: true, previousStatus: AssetStatus.IN_USE, previousCondition: AssetCondition.GOOD } },
+        { assetId: "asset-1", eventType: "INCIDENT_CREATE", payload: { applied: true, previousStatus: AssetStatus.MAINTENANCE, previousCondition: AssetCondition.ATTENTION } },
+      ],
+    }) as never);
+
+    await service.finish("sim-12345", "actor-1");
+
+    expect(tx.asset.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "asset-1" },
+      data: { status: AssetStatus.IN_USE, condition: AssetCondition.GOOD },
+    });
+  });
+
   it("fail exige motivo e classifica como FAILED", async () => {
     const tx = txClient();
     const service = new SimulatorService(prismaWith(tx));

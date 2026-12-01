@@ -15,13 +15,18 @@ async function copyCompiledDirectory(source, target, packageRoot, entrySource, e
 
   if (entrySource) {
     const entry = await fs.readFile(entrySource, "utf8");
-    const moduleSpecifier = entry.match(/from\s+["'](.+)["']/)?.[1];
-    if (!moduleSpecifier?.startsWith("./")) {
+    const specifiers = [...new Set([...entry.matchAll(/from\s+["'](\.[^"']+)["']/g)].map((match) => match[1]))];
+    if (specifiers.length === 0) {
       throw new Error(`Unsupported plugin server entrypoint: ${entrySource}`);
     }
     const targetEntry = path.join(target, entryTarget);
     await fs.mkdir(path.dirname(targetEntry), { recursive: true });
-    await fs.writeFile(targetEntry, `"use strict";\nmodule.exports = require(${JSON.stringify(moduleSpecifier)});\n`, "utf8");
+    if (specifiers.length === 1) {
+      await fs.writeFile(targetEntry, `"use strict";\nmodule.exports = require(${JSON.stringify(specifiers[0])});\n`, "utf8");
+    } else {
+      const requires = specifiers.map((s) => `Object.assign(module.exports, require(${JSON.stringify(s)}));`).join("\n");
+      await fs.writeFile(targetEntry, `"use strict";\n${requires}\n`, "utf8");
+    }
   }
 
   await fs.mkdir(path.join(packageRoot, "dist"), { recursive: true });

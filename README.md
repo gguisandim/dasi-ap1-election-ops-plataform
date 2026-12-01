@@ -11,20 +11,94 @@ Plataforma acadêmica modular para gestão, acompanhamento e simulação de oper
 - **Commits:** siga [`docs/COMMIT-GUIDE.md`](docs/COMMIT-GUIDE.md) para formato, escopo e trailers de rastreabilidade.
 - **Prompts/sessões:** consulte [`prompts/sessoes/`](prompts/sessoes/README.md).
 - **Ferramentas de IA registradas:** ChatGPT (GPT-5.6 Sol, quando explicitamente identificado) e Codex (modelo registrado somente quando a ferramenta/registro o expôs). Não inferimos modelos/tokens ausentes.
+- **Sessão de 2026-11-25:** Codex com `openai/gpt-6.1-sol` (orquestração, testes e documentação) e `openai/gpt-6-astra`, esforço `low` (implementação), confirmados nos metadados locais da execução.
+- **Sessão de 2026-11-29:** Codex com `openai/gpt-6-astra`, esforço `low`, para implementação. O identificador do modelo usado em orquestração, testes e commits não foi exposto.
+- **Sessão de 2026-11-30:** Codex baseado em GPT-6 para orquestração, implementação e testes da contingência. O identificador do modelo da sessão interrompida no OpenCode não foi confirmado.
+- **Sessão de 2026-11-29 — análise de impacto:** `opencode/deepseek-v4.1-flash-free` na SPEC, implementação, testes e validação. O implementador designado `openai/gpt-6-astra` ficou indisponível por limite de uso da assinatura.
+- **Sessão de 2026-11-30 — tickets de resposta a incidentes:** `model-unavailable` na orquestração, implementação, testes e revisão; a ferramenta não expôs identificador mais específico do modelo.
 - **Histórico:** execute `powershell -ExecutionPolicy Bypass -File scripts/exportar-historico-git.ps1` para gerar um snapshot literal do Git.
 
 ### Comando oficial de LOC da atividade
 
-Execute em ambiente com `cloc` instalado:
+Por decisão do usuário em 2026-11-25, medir somente as mudanças desde o primeiro commit de `ThiagoRM`, inclusive. O commit inicial é `5bed0ad`; a base é seu pai `5aa147c297a0e68a8201b6fe2408175b2c78aa3c`. O recorte inclui todos os autores desde esse marco até `HEAD`, sem alterações locais não commitadas.
 
-```bash
-cloc . --vcs=git \
-  --exclude-dir=node_modules,vendor,dist,build,prompts \
-  --exclude-lang=Markdown,JSON,YAML,CSV,Text,SVG \
+Execute em ambiente com `cloc` instalado (PowerShell):
+
+```powershell
+cloc --git --git-diff-all --diff 5aa147c297a0e68a8201b6fe2408175b2c78aa3c HEAD `
+  --exclude-dir=node_modules,vendor,dist,build,prompts `
+  --exclude-lang=Markdown,JSON,YAML,CSV,Text,SVG `
   --not-match-f='(lock|\.min\.)'
 ```
 
-> **Saída do `cloc`: PENDENTE.** Cole aqui a saída real imediatamente antes da entrega. Não substitua por `npm run count:loc`, porque a rubrica usa o comando acima.
+Registrar saída real, versão e hash de destino em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md). Usar `--git-diff-all` para incluir arquivos novos na comparação completa das árvores. Separar código adicionado, modificado e removido; acréscimo líquido = adicionado − removido. O total histórico de 94.061 linhas não mede a produção do período. `loc:total` e `count:loc` continuam auxiliares e não substituem este recorte.
+
+Há duas medições oficiais de 2026-11-30 registradas em [docs/metrics/LOC-ap2.md](docs/metrics/LOC-ap2.md): o snapshot remoto `c63c2f88e89acf0ad2f0fbf382d841c60e9cd4d7` mediu **26.361 linhas adicionadas, 228 modificadas e 20 removidas**; o snapshot local `d8e0f52df3bc23ef1a2fdd9d611915bb42410f75` mediu **29.933 adicionadas, 228 modificadas e 20 removidas**. Ambas registram acréscimo líquido e mantêm pendente a meta de 100.000 linhas.
+
+```text
+SUM:
+ same                          670           5368           2543          83269
+ modified                       81              0              1            228
+ added                         178           2131            352          29933
+ removed                         0              5              0             20
+```
+
+No recorte auxiliar incorporado desde **27/11/2026**, a comparação `bd29ba0` → `bddde29` contou **3.175 linhas adicionadas, 149 modificadas e 31 removidas**, com acréscimo líquido de **3.144**. O [relatório de SPECs e linhas desde 27/11](docs/metrics/SPECs-e-LOC-desde-2026-11-27.md) distingue entregas concluídas, implementação parcial e propostas pendentes, incluindo trabalho incorporado por merge.
+
+O [relatório auxiliar de LOC](docs/metrics/LOC.md) registra o total de 98.819 linhas em 823 arquivos medido no checkout de 2026-11-29.
+
+Preparação do ambiente e pendências verificadas: [docs/AMBIENTE-E-PENDENCIAS.md](docs/AMBIENTE-E-PENDENCIAS.md).
+
+Saída real em 2026-11-27, cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` → produto `28136b4`: **11.743 linhas adicionadas, 131 modificadas e 0 removidas**. A meta de 100.000 linhas no recorte permanece pendente.
+
+```text
+github.com/AlDanial/cloc v 2.12  T=36.95 s (21.9 files/s, 2833.8 lines/s)
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+TypeScript
+ same                          652           4911           2030          73531
+ modified                       33              0              0             43
+ added                          53            517             64          10334
+ removed                         0              0              0              0
+CSS
+ same                           27            366             48           3680
+ modified                        1              0              0              0
+ added                           3             52              0            533
+ removed                         0              0              0              0
+Prisma Schema
+ same                            0              0             10           2966
+ modified                        1              0              0             88
+ added                           0             45              4            404
+ removed                         0              0              0              0
+SQL
+ same                           25            568            446           2218
+ modified                        0              0              0              0
+ added                           2             95             83            297
+ removed                         0              0              0              0
+JavaScript
+ same                            8            172             10            926
+ modified                        0              0              0              0
+ added                           1             20             16            175
+ removed                         0              0              0              0
+PowerShell
+ same                            3              3              0             53
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+HTML
+ same                            1              0              0             12
+ modified                        0              0              0              0
+ added                           0              0              0              0
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+SUM:
+ same                          716           6020           2544          83386
+ modified                       35              0              0            131
+ added                          59            729            167          11743
+ removed                         0              0              0              0
+-------------------------------------------------------------------------------
+```
 
 ### Fluxo SDD obrigatório a partir de agora
 
@@ -296,7 +370,7 @@ O Playwright:
 - carrega o `.env` da raiz;
 - inicia a API em `127.0.0.1:3001`;
 - inicia `vite preview` em `127.0.0.1:4173`;
-- reutiliza servidores já ativos localmente (`reuseExistingServer`);
+- inicia API e preview próprios e exige que as portas configuradas estejam livres;
 - usa `PLAYWRIGHT_CHANNEL` para escolher o navegador (`msedge` local, `chromium` em CI).
 
 Os helpers ficam em `tests/e2e/helpers/`:

@@ -69,6 +69,23 @@ describe("AuditSubscriber", () => {
     });
   });
 
+  it("persiste o efeito simulado com a origem do run e mantém o evento operacional", async () => {
+    const bus = new EventBus();
+    const prisma = { auditEvent: { create: vi.fn().mockResolvedValue({}) } } as unknown as PrismaService;
+    new AuditSubscriber(bus, prisma).onModuleInit();
+
+    const change = { entityId: "asset-1", assetTag: "AT-01", from: "AVAILABLE", to: "MAINTENANCE" };
+    await bus.emit("asset.status_changed", change);
+    await bus.emit("asset.status_changed", { ...change, isSimulated: true, simulationId: "sim-1" });
+
+    expect(prisma.auditEvent.create).toHaveBeenNthCalledWith(1, {
+      data: expect.objectContaining({ eventName: "asset.status_changed", entityId: "asset-1", metadata: expect.objectContaining({ isSimulated: false }) }),
+    });
+    expect(prisma.auditEvent.create).toHaveBeenNthCalledWith(2, {
+      data: expect.objectContaining({ eventName: "asset.status_changed", entityId: "asset-1", metadata: expect.objectContaining({ isSimulated: true, simulationId: "sim-1" }) }),
+    });
+  });
+
   it("redacts sensitive keys recursively without removing safe context", () => {
     expect(sanitizeAuditValue({
       email: "operator@example.test",

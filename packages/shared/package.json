@@ -9,6 +9,9 @@
     "./auth": "./src/auth.ts",
     "./command-center": "./src/command-center.ts",
     "./common": "./src/common.ts",
+    "./contingency": "./src/contingency.ts",
+    "./urna-integrity": "./src/urna-integrity.ts",
+    "./analytics-dashboard": "./src/analytics-dashboard.ts",
     "./correlation": "./src/correlation.ts",
     "./communications": "./src/communications.ts",
     "./elections": "./src/elections.ts",
@@ -35,6 +38,15 @@
       ],
       "common": [
         "src/common.ts"
+      ],
+      "contingency": [
+        "src/contingency.ts"
+      ],
+      "urna-integrity": [
+        "src/urna-integrity.ts"
+      ],
+      "analytics-dashboard": [
+        "src/analytics-dashboard.ts"
       ],
       "correlation": [
         "src/correlation.ts"

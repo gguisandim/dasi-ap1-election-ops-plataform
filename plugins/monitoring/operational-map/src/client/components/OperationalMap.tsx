@@ -38,7 +38,7 @@ export function OperationalMap({ features, selectedId, onSelect }: { features: O
   };
 
   const center: [number, number] = features[0] ? [features[0].latitude, features[0].longitude] : DEFAULT_CENTER;
-  const clusters = features.length > CLUSTER_THRESHOLD ? clusterFeatures(features, CLUSTER_CELL_SIZE) : null;
+  const clusters = features.length > Math.max(CLUSTER_THRESHOLD, 100) ? clusterFeatures(features, CLUSTER_CELL_SIZE) : null;
   const revision = features.map((feature) => feature.id).join(",");
 
   return (

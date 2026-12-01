@@ -1,0 +1,6 @@
+import { apiClient } from "@eops/api-client";
+import type { Paginated } from "@eops/shared/common";
+export type RecordType="ELECTION"|"RESULT"|"STATISTIC"; export type SyncStatus="RUNNING"|"COMPLETED"|"PARTIAL"|"FAILED"|"SKIPPED";
+export interface ExternalRecord {id:string;source:string;entityType:RecordType;externalId:string;validationStatus:"VALID"|"REJECTED";rejectionReason?:string|null;lastSeenAt:string;normalizedPayload:Record<string,unknown>}
+export interface SyncLog {id:string;source:string;entityTypes:RecordType[];status:SyncStatus;startedAt:string;finishedAt?:string|null;readCount:number;createdCount:number;updatedCount:number;unchangedCount:number;rejectedCount:number;errorSummary?:string|null}
+const base="/external-api"; export const externalApiService={records:(query:object={})=>apiClient.get<Paginated<ExternalRecord>>(`${base}/records`,{query}),record:(id:string)=>apiClient.get<ExternalRecord>(`${base}/records/${id}`),logs:()=>apiClient.get<SyncLog[]>(`${base}/sync-logs`),log:(id:string)=>apiClient.get<SyncLog>(`${base}/sync-logs/${id}`),sync:(entityTypes?:RecordType[])=>apiClient.post<SyncLog>(`${base}/sync`,{entityTypes}),retry:(id:string)=>apiClient.post<SyncLog>(`${base}/sync/${id}/retry`,{})};

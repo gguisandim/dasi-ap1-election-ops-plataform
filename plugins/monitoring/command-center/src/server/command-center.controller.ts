@@ -13,11 +13,14 @@ import { PERMISSIONS, Permissions, type AuthenticatedRequest } from "@eops/secur
 import {
   CreateSavedViewDto,
   CreateSnapshotDto,
+  ImpactCatalogQueryDto,
+  ImpactQueryDto,
   SnapshotQueryDto,
   SummaryQueryDto,
   UpdateSavedViewDto,
 } from "./dto/command-center.dto";
 import { CommandCenterService } from "./command-center.service";
+import { CommandCenterImpactService } from "./command-center-impact.service";
 import { CommandCenterSnapshotsService } from "./command-center-snapshots.service";
 import { CommandCenterViewsService } from "./command-center-views.service";
 
@@ -28,7 +31,22 @@ export class CommandCenterController {
     private readonly service: CommandCenterService,
     private readonly views: CommandCenterViewsService,
     private readonly snapshots: CommandCenterSnapshotsService,
+    private readonly impact: CommandCenterImpactService,
   ) {}
+
+  @Get("impact/catalog") impactCatalog(
+    @Query() query: ImpactCatalogQueryDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.impact.catalog(query, request.user.permissions);
+  }
+
+  @Get("impact") impactAnalysis(
+    @Query() query: ImpactQueryDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.impact.analyze(query, request.user.permissions);
+  }
 
   @Get("summary") summary(
     @Query() query: SummaryQueryDto,

@@ -27,11 +27,17 @@ const ALLOWED_FILTER_KEYS = new Set<string>(REPORT_VIEW_FILTER_KEYS);
 export function normalizeViewFilters(
   filters: Record<string, unknown> | undefined,
 ): Prisma.InputJsonValue {
-  const result: Record<string, string | string[]> = {};
+  const result: Record<string, string | string[] | boolean> = {};
   for (const [key, value] of Object.entries(filters ?? {})) {
     if (!ALLOWED_FILTER_KEYS.has(key))
       throw new BadRequestException(`Filtro nao suportado: ${key}.`);
     if (value === undefined || value === null) continue;
+    if (key === "includeSimulated") {
+      if (typeof value !== "boolean")
+        throw new BadRequestException(`Valor invalido para o filtro ${key}.`);
+      result[key] = value;
+      continue;
+    }
     if (typeof value === "string") {
       const trimmed = value.trim();
       if (trimmed) result[key] = trimmed;
@@ -72,6 +78,18 @@ export class ReportsViewsService {
       orderBy: [{ isDefault: "desc" }, { name: "asc" }],
     });
     return items.map((item) => ({ ...item, editable: this.canEdit(item, actorId, permissions) }));
+  }
+
+  /** Resolve uma visão para leitura/exportação, sem conceder acesso por reports.manage. */
+  async resolveForExport(id: string, actorId: string) {
+    const record = await this.prisma.reportSavedView.findUnique({
+      where: { id },
+      include: { owner: { select: { id: true, name: true } } },
+    });
+    if (!record) throw new NotFoundException("Visao nao encontrada.");
+    if (record.ownerId !== actorId && !record.shared)
+      throw new ForbiddenException("Voce nao pode exportar esta visao.");
+    return record;
   }
 
   async create(dto: CreateReportViewDto, actorId: string, permissions: readonly string[]) {

@@ -170,8 +170,18 @@ async function main() {
     const allowed = permissionRecords.filter((permission) => {
       if (key === "ADMIN") return true;
       if (key === "SUPERVISOR") return permission.key !== PERMISSIONS.users.manage && permission.key !== PERMISSIONS.roles.manage;
-      if (key === "OPERATOR") return new Set<string>([PERMISSIONS.elections.read, PERMISSIONS.incidents.read, PERMISSIONS.incidents.create, PERMISSIONS.incidents.update, PERMISSIONS.inventory.read, PERMISSIONS.routes.read, PERMISSIONS.routes.manage, PERMISSIONS.transmission.read, PERMISSIONS.transmission.manage, PERMISSIONS.reports.read, PERMISSIONS.reports.manage, PERMISSIONS.fieldTeams.read, PERMISSIONS.fieldTeams.manage, PERMISSIONS.communications.read, PERMISSIONS.communications.manage, PERMISSIONS.communications.publish, PERMISSIONS.evidence.read, PERMISSIONS.evidence.upload, PERMISSIONS.evidence.version, PERMISSIONS.knowledge.read, PERMISSIONS.knowledge.manage, PERMISSIONS.knowledge.execute, PERMISSIONS.risks.read, PERMISSIONS.risks.manage, PERMISSIONS.risks.assess, PERMISSIONS.shifts.read, PERMISSIONS.shifts.manage, PERMISSIONS.shiftHandovers.read, PERMISSIONS.shiftHandovers.manage, PERMISSIONS.shiftHandovers.confirm, PERMISSIONS.preparationChecklists.read, PERMISSIONS.preparationChecklists.manage, PERMISSIONS.tasks.read, PERMISSIONS.tasks.manage, PERMISSIONS.simulation.read, PERMISSIONS.simulation.manage, PERMISSIONS.commandCenter.read, PERMISSIONS.resourceRequests.read, PERMISSIONS.resourceRequests.manage, PERMISSIONS.resourceRequests.fulfill, PERMISSIONS.postmortems.read, PERMISSIONS.postmortems.manage]).has(permission.key);
-      if (key === "TECHNICIAN") return new Set<string>([PERMISSIONS.elections.read, PERMISSIONS.incidents.read, PERMISSIONS.incidents.update, PERMISSIONS.incidents.resolve, PERMISSIONS.inventory.read, PERMISSIONS.inventory.update, PERMISSIONS.inventory.move, PERMISSIONS.routes.read, PERMISSIONS.transmission.read, PERMISSIONS.transmission.manage, PERMISSIONS.reports.read, PERMISSIONS.fieldTeams.read, PERMISSIONS.fieldTeams.manage, PERMISSIONS.communications.read, PERMISSIONS.evidence.read, PERMISSIONS.evidence.upload, PERMISSIONS.knowledge.read, PERMISSIONS.knowledge.execute, PERMISSIONS.risks.read, PERMISSIONS.risks.assess, PERMISSIONS.shifts.read, PERMISSIONS.shifts.manage, PERMISSIONS.shiftHandovers.read, PERMISSIONS.shiftHandovers.confirm, PERMISSIONS.preparationChecklists.read, PERMISSIONS.preparationChecklists.manage, PERMISSIONS.tasks.read, PERMISSIONS.tasks.manage, PERMISSIONS.simulation.read, PERMISSIONS.commandCenter.read, PERMISSIONS.resourceRequests.read, PERMISSIONS.postmortems.read]).has(permission.key);
+      if (permission.key.startsWith("poll-workers.")) {
+        if (key === "OPERATOR") return permission.key !== PERMISSIONS.pollWorkers.decide;
+        if (key === "TECHNICIAN") return permission.key === PERMISSIONS.pollWorkers.read || permission.key === PERMISSIONS.pollWorkers.attendance;
+        return permission.key === PERMISSIONS.pollWorkers.read;
+      }
+      if (permission.key.startsWith("urna-integrity.")) {
+        if (key === "OPERATOR") return permission.key !== PERMISSIONS.urnaIntegrity.audit;
+        if (key === "TECHNICIAN") return permission.key === PERMISSIONS.urnaIntegrity.read || permission.key === PERMISSIONS.urnaIntegrity.manage;
+        return permission.key === PERMISSIONS.urnaIntegrity.read;
+      }
+      if (key === "OPERATOR") return new Set<string>([PERMISSIONS.elections.read, PERMISSIONS.incidents.read, PERMISSIONS.incidents.create, PERMISSIONS.incidents.update, PERMISSIONS.inventory.read, PERMISSIONS.routes.read, PERMISSIONS.routes.manage, PERMISSIONS.transmission.read, PERMISSIONS.transmission.manage, PERMISSIONS.reports.read, PERMISSIONS.reports.manage, PERMISSIONS.fieldTeams.read, PERMISSIONS.fieldTeams.manage, PERMISSIONS.communications.read, PERMISSIONS.communications.manage, PERMISSIONS.communications.publish, PERMISSIONS.evidence.read, PERMISSIONS.evidence.upload, PERMISSIONS.evidence.version, PERMISSIONS.knowledge.read, PERMISSIONS.knowledge.manage, PERMISSIONS.knowledge.execute, PERMISSIONS.risks.read, PERMISSIONS.risks.manage, PERMISSIONS.risks.assess, PERMISSIONS.shifts.read, PERMISSIONS.shifts.manage, PERMISSIONS.shiftHandovers.read, PERMISSIONS.shiftHandovers.manage, PERMISSIONS.shiftHandovers.confirm, PERMISSIONS.preparationChecklists.read, PERMISSIONS.preparationChecklists.manage, PERMISSIONS.tasks.read, PERMISSIONS.tasks.manage, PERMISSIONS.simulation.read, PERMISSIONS.simulation.manage, PERMISSIONS.commandCenter.read, PERMISSIONS.resourceRequests.read, PERMISSIONS.resourceRequests.manage, PERMISSIONS.resourceRequests.fulfill, PERMISSIONS.contingency.read, PERMISSIONS.contingency.create, PERMISSIONS.contingency.triage, PERMISSIONS.contingency.dispatch, PERMISSIONS.contingency.supplies, PERMISSIONS.postmortems.read, PERMISSIONS.postmortems.manage]).has(permission.key);
+      if (key === "TECHNICIAN") return new Set<string>([PERMISSIONS.elections.read, PERMISSIONS.incidents.read, PERMISSIONS.incidents.update, PERMISSIONS.incidents.resolve, PERMISSIONS.inventory.read, PERMISSIONS.inventory.update, PERMISSIONS.inventory.move, PERMISSIONS.routes.read, PERMISSIONS.transmission.read, PERMISSIONS.transmission.manage, PERMISSIONS.reports.read, PERMISSIONS.fieldTeams.read, PERMISSIONS.fieldTeams.manage, PERMISSIONS.communications.read, PERMISSIONS.evidence.read, PERMISSIONS.evidence.upload, PERMISSIONS.knowledge.read, PERMISSIONS.knowledge.execute, PERMISSIONS.risks.read, PERMISSIONS.risks.assess, PERMISSIONS.shifts.read, PERMISSIONS.shifts.manage, PERMISSIONS.shiftHandovers.read, PERMISSIONS.shiftHandovers.confirm, PERMISSIONS.preparationChecklists.read, PERMISSIONS.preparationChecklists.manage, PERMISSIONS.tasks.read, PERMISSIONS.tasks.manage, PERMISSIONS.simulation.read, PERMISSIONS.commandCenter.read, PERMISSIONS.resourceRequests.read, PERMISSIONS.contingency.read, PERMISSIONS.contingency.triage, PERMISSIONS.contingency.dispatch, PERMISSIONS.contingency.supplies, PERMISSIONS.postmortems.read]).has(permission.key);
       return permission.key.endsWith(".read");
     });
     for (const permission of allowed) {
@@ -855,6 +865,26 @@ async function main() {
       },
     });
   }
+
+  await prisma.pollingPlaceInspectionTemplate.upsert({
+    where: { code_version: { code: "STANDARD_ACCESSIBILITY", version: 1 } },
+    update: { active: true },
+    create: {
+      code: "STANDARD_ACCESSIBILITY", name: "Vistoria padrão de acessibilidade e operação", inspectionType: "STANDARD", version: 1,
+      items: { create: [
+        ["ACCESS_ROUTE", "Rota acessível desde a via pública", "ACCESS", true, true],
+        ["ACCESS_CIRCULATION", "Portas, corredores e circulação acessíveis", "ACCESS", true, true],
+        ["ENERGY_SUPPLY", "Fornecimento e estabilidade de energia", "ENERGY", true, true],
+        ["ENERGY_CONTINGENCY", "Contingência elétrica disponível", "ENERGY", true, false],
+        ["CONNECTIVITY_PRIMARY", "Conectividade principal testada", "CONNECTIVITY", true, true],
+        ["CONNECTIVITY_BACKUP", "Alternativa de comunicação documentada", "CONNECTIVITY", true, false],
+        ["SIGNAGE_ACCESS", "Sinalização de entrada, saída e acessibilidade", "SIGNAGE", true, false],
+        ["SIGNAGE_EMERGENCY", "Rotas de emergência sinalizadas", "SIGNAGE", true, true],
+        ["INFRASTRUCTURE_ROOMS", "Salas, cobertura, iluminação e mobiliário adequados", "INFRASTRUCTURE", true, true],
+        ["INFRASTRUCTURE_SUPPORT", "Água, sanitários, limpeza e áreas de apoio", "INFRASTRUCTURE", true, false],
+      ].map(([code, title, dimension, required, critical], index) => ({ code: code as string, title: title as string, dimension: dimension as never, required: required as boolean, critical: critical as boolean, evidenceRequired: critical as boolean, sortOrder: index + 1 })) },
+    },
+  });
 
   const [zoneCount, placeCount, sectionCount] = await Promise.all([
     prisma.electoralZone.count(),

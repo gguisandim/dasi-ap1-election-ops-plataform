@@ -42,6 +42,19 @@ export interface MemberUnavailability {
   notes: string | null;
   actor: { id: string; name: string } | null;
 }
+export interface QualificationIncompatibility {
+  code:
+    "MISSING_QUALIFICATION" | "EXPIRED_QUALIFICATION" | "NO_ELIGIBLE_MEMBERS";
+  memberId?: string;
+  memberName?: string;
+  specialtyId?: string;
+  specialtyName?: string;
+  validUntil?: string;
+}
+export interface QualificationCheck {
+  eligible: boolean;
+  incompatibilities: QualificationIncompatibility[];
+}
 export interface FieldMember {
   id: string;
   teamId: string;
@@ -58,6 +71,12 @@ export interface FieldMember {
     code: string;
     election?: { id: string; name: string };
   };
+  qualifications: Array<{
+    id: string;
+    specialtyId: string;
+    specialty: FieldSpecialty;
+    validUntil: string;
+  }>;
   specialties: Array<{ specialty: FieldSpecialty }>;
   unavailability: MemberUnavailability[];
 }
@@ -76,6 +95,7 @@ export interface FieldShift {
   pollingPlace: { id: string; name: string } | null;
 }
 export interface FieldAllocation {
+  requiredQualificationIds: string[];
   id: string;
   electionId: string;
   teamId: string | null;
@@ -156,6 +176,7 @@ export interface DispatchTimelineEntry {
 }
 export interface FieldDispatchDetail {
   id: string;
+  updatedAt: string;
   title: string;
   notes: string | null;
   status: DispatchStatus;

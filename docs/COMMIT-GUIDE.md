@@ -120,6 +120,24 @@ Spec: SPEC/2026-10-01-shifts.md
 
 Quando mais de uma SPEC for realmente necessária, podem existir múltiplas linhas `Spec:`, mas prefira dividir a mudança em commits menores sempre que os domínios forem independentes.
 
+### Participação de agentes (tarefas multiagente)
+
+Quando a tarefa envolver mais de um agente, registre no **corpo** da mensagem quem atuou e em qual papel. A lista é corpo, não trailer: `npm run spec:check` (V1) exige exatamente um `Agent:` e aceita apenas o formato `provedor/modelo`.
+
+```text
+feat(tooling): mede linhas novas com cloc desde a baseline
+
+Participação de agentes:
+- opencode/glm-5.3-flash-free — orquestração, plano e go/no-go
+- opencode/deepseek-v4.1-flash-free — SPEC, mensagem de commit e validação
+- openai/gpt-6-astra — implementação de código
+
+Agent: opencode/deepseek-v4.1-flash-free
+Spec: SPEC/2026-11-17-loc-baseline-and-new-line-tracking.md
+```
+
+Regras: registrar apenas agentes que realmente atuaram; o trailer `Agent:` nomeia quem executou o commit; a autoria (`author`/`committer`) continua humana e sem coautoria de modelo.
+
 ## 6. Atomicidade e isolamento
 
 Um commit deve representar **uma unidade lógica revisável**.
@@ -205,17 +223,19 @@ Não declare um comando como aprovado se ele não foi executado.
 
 ## 10. Agentes de IA e Git
 
-Agentes não devem executar `git commit`, `git push`, `git reset`, `git rebase`, `git merge --squash` ou `git push --force` sem pedido explícito do usuário.
+Agentes devem executar `git add` e `git commit` locais das alterações da tarefa solicitada sem pedir confirmação a cada commit, conforme a revisão de 2026-11-18 de `SPEC/2026-11-17-agent-orchestration-and-delivery-standard.md`. A autorização abrange SPEC, implementação, testes e documentação pertinentes. Uma instrução explícita posterior que proíba commits ou limite a autorização à SPEC prevalece.
 
-Quando o usuário não pedir o commit automático, a entrega do agente deve incluir uma **mensagem de commit sugerida** já no formato deste guia.
+A autorização permanente não permite incluir alterações de outras tarefas. Em arquivos compartilhados, selecione apenas os trechos pertinentes; se não puder isolá-los com confiança, registre o bloqueio. A entrega informa hashes reais dos commits criados. Quando o commit estiver impedido por restrição explícita ou validação relevante pendente, informe a causa e uma mensagem sugerida.
 
-Quando o usuário pedir para criar o commit, o agente deve:
+Antes de cada commit local, o agente deve:
 
 1. confirmar a SPEC associada;
-2. revisar os arquivos staged;
+2. revisar `git status --short`, os arquivos staged e o diff staged, conferindo escopo e ausência de credenciais;
 3. executar as validações aplicáveis;
 4. criar o commit no formato deste documento;
 5. não fazer push automaticamente, salvo pedido explícito.
+
+`git push`, `git reset`, `git restore`, `git rebase`, `git merge --squash`, `git push --force` e operações equivalentes continuam exigindo autorização explícita própria. Falhas de validação relevantes para a tarefa impedem o commit da implementação afetada; falhas comprovadamente externas devem ser documentadas com evidência e decisão do orquestrador.
 
 ## 11. Exemplos para este projeto
 

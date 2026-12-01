@@ -1,0 +1,168 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  margin: 0;
+}
+
+.header,
+.navigation,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.header {
+  justify-content: space-between;
+}
+
+.navigation {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.navigation a {
+  padding: 0.6rem 0.3rem;
+  border-bottom: 2px solid transparent;
+}
+
+.navigation a[aria-current="page"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.grid,
+.filters,
+.form,
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.grid,
+.filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.form {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+  padding: 0.6rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.metric {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.metric strong {
+  font-size: 1.7rem;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.table th {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.45rem;
+}
+
+.timeline {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.timeline li + li {
+  margin-top: 0.5rem;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--text-secondary);
+}
+
+.details dd {
+  margin: 0.25rem 0 0;
+}
+
+.preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: 1rem;
+}
+
+.actions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.actions details[open] summary {
+  margin-bottom: 1rem;
+}
+
+.group {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.4rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}

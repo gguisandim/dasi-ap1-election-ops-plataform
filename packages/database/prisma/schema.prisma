@@ -58,6 +58,30 @@ enum IncidentStatus {
   CANCELLED
 }
 
+enum ExternalRecordType {
+  ELECTION
+  RESULT
+  STATISTIC
+}
+
+enum ExternalRecordValidationStatus {
+  VALID
+  REJECTED
+}
+
+enum ExternalSyncMode {
+  MANUAL
+  SCHEDULED
+}
+
+enum ExternalSyncStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+  SKIPPED
+}
+
 enum IncidentEventType {
   INCIDENT_CREATED
   UPDATED
@@ -441,6 +465,69 @@ enum PreparationChecklistHistoryAction {
   APPROVAL_REVOKED
 }
 
+enum PollingPlaceInspectionStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  CANCELLED
+  REOPENED
+}
+
+enum PollingPlaceInspectionFitness {
+  NOT_ASSESSED
+  FIT
+  FIT_WITH_RESTRICTIONS
+  UNFIT
+}
+
+enum PollingPlaceInspectionDimension {
+  ACCESS
+  ENERGY
+  CONNECTIVITY
+  SIGNAGE
+  INFRASTRUCTURE
+}
+
+enum PollingPlaceInspectionAnswer {
+  COMPLIANT
+  PARTIALLY_COMPLIANT
+  NON_COMPLIANT
+  NOT_APPLICABLE
+  NOT_VERIFIED
+}
+
+enum PollingPlaceInspectionAssigneeRole {
+  LEAD
+  INSPECTOR
+  TECHNICAL_SUPPORT
+  REVIEWER
+}
+
+enum PollingPlaceInspectionFindingStatus {
+  OPEN
+  IN_TREATMENT
+  RESOLVED
+  ACCEPTED
+  CANCELLED
+}
+
+enum PollingPlaceInspectionSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum PollingPlaceInspectionEvidenceTarget {
+  INSPECTION
+  RESPONSE
+  FINDING
+  RESOLUTION
+}
+
 enum TaskStatus {
   PENDING
   IN_PROGRESS
@@ -630,33 +717,117 @@ enum EvidenceEventType {
 }
 
 model Election {
-  id                     String                  @id @default(cuid())
-  name                   String
-  description            String?
-  year                   Int
-  type                   ElectionType
-  status                 ElectionStatus          @default(PLANNING)
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
-  rounds                 ElectionRound[]
-  zones                  ElectoralZone[]
-  incidents              Incident[]
-  simulations            Simulation[]
-  distributionRoutes     DistributionRoute[]
-  transmissionPoints     TransmissionPoint[]
-  fieldTeams             FieldTeam[]
-  fieldAllocations       FieldAllocation[]
-  communications         Communication[]
-  evidences              Evidence[]
-  risks                  Risk[]
-  preparationChecklists  PreparationChecklist[]
-  tasks                  Task[]
-  taskMilestones         TaskMilestone[]
-  resourceRequests       ResourceRequest[]
-  commandCenterSnapshots CommandCenterSnapshot[]
-  simulationScenarios    SimulationScenario[]
+  id                      String                   @id @default(cuid())
+  name                    String
+  description             String?
+  year                    Int
+  type                    ElectionType
+  status                  ElectionStatus           @default(PLANNING)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  rounds                  ElectionRound[]
+  zones                   ElectoralZone[]
+  incidents               Incident[]
+  simulations             Simulation[]
+  distributionRoutes      DistributionRoute[]
+  transmissionPoints      TransmissionPoint[]
+  fieldTeams              FieldTeam[]
+  fieldAllocations        FieldAllocation[]
+  communications          Communication[]
+  evidences               Evidence[]
+  risks                   Risk[]
+  preparationChecklists   PreparationChecklist[]
+  pollingPlaceInspections PollingPlaceInspection[]
+  closureReconciliations  ClosureReconciliation[]
+  tasks                   Task[]
+  taskMilestones          TaskMilestone[]
+  resourceRequests        ResourceRequest[]
+  commandCenterSnapshots  CommandCenterSnapshot[]
+  simulationScenarios     SimulationScenario[]
+  pollWorkerSummons       PollWorkerSummons[]
+  pollWorkerAssignments   TableAssignment[]
 
   @@index([year, status])
+}
+
+model DimTime {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  year      Int
+  month     Int
+  day       Int
+  createdAt DateTime @default(now())
+
+  @@index([year, month])
+}
+
+model DimLocation {
+  id              String   @id @default(cuid())
+  sourceKey       String   @unique
+  electoralZoneId String
+  pollingPlaceId  String?
+  zoneNumber      Int
+  zoneName        String
+  pollingPlaceName String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  operationMetrics FactOperationMetric[]
+
+  @@index([electoralZoneId])
+}
+
+model DimParty {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  electionResults FactElectionResult[]
+}
+
+model FactElectionResult {
+  id              String   @id @default(cuid())
+  electionId      String
+  electoralZoneId String
+  partyId         String
+  reportedOn      DateTime @db.Date
+  votes           Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  party           DimParty @relation(fields: [partyId], references: [id], onDelete: Restrict)
+
+  @@unique([electionId, electoralZoneId, partyId, reportedOn])
+  @@index([reportedOn, electoralZoneId])
+  @@index([partyId, reportedOn])
+}
+
+model FactOperationMetric {
+  id          String   @id @default(cuid())
+  recordedOn  DateTime @db.Date
+  locationId  String?
+  metric      String
+  dimension   String   @default("all")
+  value       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  location    DimLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@unique([recordedOn, locationId, metric, dimension])
+  @@index([recordedOn, metric])
+  @@index([locationId, recordedOn])
+}
+
+model WarehouseEtlRun {
+  id              String   @id @default(cuid())
+  startedAt       DateTime @default(now())
+  finishedAt      DateTime?
+  status          String
+  source          String
+  processedCount  Int      @default(0)
+  failedCount     Int      @default(0)
+  errorSummary    String?
+
+  @@index([source, startedAt])
 }
 
 model ElectionRound {
@@ -668,81 +839,90 @@ model ElectionRound {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   election    Election    @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  pollWorkerAttendances CheckinAttendance[]
+  pollWorkerAbsences    PollWorkerAbsence[]
+  pollWorkerCertificates PollWorkerCertificate[]
 
   @@unique([electionId, roundNumber])
   @@index([date, status])
 }
 
 model ElectoralZone {
-  id                     String                  @id @default(cuid())
-  electionId             String
-  number                 Int
-  name                   String
-  municipality           String
-  state                  String                  @db.Char(2)
-  status                 ResourceStatus          @default(ACTIVE)
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
-  election               Election                @relation(fields: [electionId], references: [id], onDelete: Cascade)
-  pollingPlaces          PollingPlace[]
-  incidents              Incident[]
-  assets                 Asset[]
-  assetMovementsFrom     AssetMovement[]         @relation("AssetMovementFromZone")
-  assetMovementsTo       AssetMovement[]         @relation("AssetMovementToZone")
-  assetAssignments       AssetAssignment[]
-  distributionRoutes     DistributionRoute[]
-  transmissionPoints     TransmissionPoint[]
-  fieldShifts            FieldShift[]
-  fieldShiftTemplates    FieldShiftTemplate[]
-  fieldAllocations       FieldAllocation[]
-  fieldChecks            FieldCheckEvent[]
-  communicationAudiences CommunicationAudience[]
-  risks                  Risk[]
-  preparationChecklists  PreparationChecklist[]
-  tasks                  Task[]
-  fieldDispatches        FieldDispatch[]
-  resourceRequests       ResourceRequest[]
-  commandCenterSnapshots CommandCenterSnapshot[]
+  id                      String                   @id @default(cuid())
+  electionId              String
+  number                  Int
+  name                    String
+  municipality            String
+  state                   String                   @db.Char(2)
+  status                  ResourceStatus           @default(ACTIVE)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  election                Election                 @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  pollingPlaces           PollingPlace[]
+  incidents               Incident[]
+  assets                  Asset[]
+  assetMovementsFrom      AssetMovement[]          @relation("AssetMovementFromZone")
+  assetMovementsTo        AssetMovement[]          @relation("AssetMovementToZone")
+  assetAssignments        AssetAssignment[]
+  distributionRoutes      DistributionRoute[]
+  transmissionPoints      TransmissionPoint[]
+  fieldShifts             FieldShift[]
+  fieldShiftTemplates     FieldShiftTemplate[]
+  fieldAllocations        FieldAllocation[]
+  fieldChecks             FieldCheckEvent[]
+  communicationAudiences  CommunicationAudience[]
+  risks                   Risk[]
+  preparationChecklists   PreparationChecklist[]
+  tasks                   Task[]
+  fieldDispatches         FieldDispatch[]
+  resourceRequests        ResourceRequest[]
+  commandCenterSnapshots  CommandCenterSnapshot[]
+  pollingPlaceInspections PollingPlaceInspection[]
+  closureReconciliations  ClosureReconciliation[]
+  pollWorkers             PollWorker[]
+  pollWorkerSummons       PollWorkerSummons[]
 
   @@unique([electionId, number])
   @@index([municipality, state])
 }
 
 model PollingPlace {
-  id                     String                  @id @default(cuid())
-  electoralZoneId        String
-  name                   String
-  address                String
-  district               String
-  city                   String
-  state                  String                  @db.Char(2)
-  latitude               Decimal?                @db.Decimal(9, 6)
-  longitude              Decimal?                @db.Decimal(9, 6)
-  status                 ResourceStatus          @default(ACTIVE)
-  monitoringStatus       MonitoringStatus        @default(NORMAL)
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
-  electoralZone          ElectoralZone           @relation(fields: [electoralZoneId], references: [id], onDelete: Cascade)
-  sections               PollingSection[]
-  incidents              Incident[]
-  assets                 Asset[]
-  assetMovementsFrom     AssetMovement[]         @relation("AssetMovementFromPlace")
-  assetMovementsTo       AssetMovement[]         @relation("AssetMovementToPlace")
-  assetAssignments       AssetAssignment[]
-  simulationEvents       SimulationEvent[]
-  routeStops             RouteStop[]
-  deliveries             Delivery[]
-  transmissionPoints     TransmissionPoint[]
-  fieldShifts            FieldShift[]
-  fieldShiftTemplates    FieldShiftTemplate[]
-  fieldAllocations       FieldAllocation[]
-  fieldChecks            FieldCheckEvent[]
-  communicationAudiences CommunicationAudience[]
-  risks                  Risk[]
-  preparationChecklists  PreparationChecklist[]
-  tasks                  Task[]
-  fieldDispatches        FieldDispatch[]
-  resourceRequests       ResourceRequest[]
+  id                      String                   @id @default(cuid())
+  electoralZoneId         String
+  name                    String
+  address                 String
+  district                String
+  city                    String
+  state                   String                   @db.Char(2)
+  latitude                Decimal?                 @db.Decimal(9, 6)
+  longitude               Decimal?                 @db.Decimal(9, 6)
+  status                  ResourceStatus           @default(ACTIVE)
+  monitoringStatus        MonitoringStatus         @default(NORMAL)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  electoralZone           ElectoralZone            @relation(fields: [electoralZoneId], references: [id], onDelete: Cascade)
+  sections                PollingSection[]
+  incidents               Incident[]
+  assets                  Asset[]
+  assetMovementsFrom      AssetMovement[]          @relation("AssetMovementFromPlace")
+  assetMovementsTo        AssetMovement[]          @relation("AssetMovementToPlace")
+  assetAssignments        AssetAssignment[]
+  simulationEvents        SimulationEvent[]
+  routeStops              RouteStop[]
+  deliveries              Delivery[]
+  transmissionPoints      TransmissionPoint[]
+  fieldShifts             FieldShift[]
+  fieldShiftTemplates     FieldShiftTemplate[]
+  fieldAllocations        FieldAllocation[]
+  fieldChecks             FieldCheckEvent[]
+  communicationAudiences  CommunicationAudience[]
+  risks                   Risk[]
+  preparationChecklists   PreparationChecklist[]
+  tasks                   Task[]
+  fieldDispatches         FieldDispatch[]
+  resourceRequests        ResourceRequest[]
+  pollingPlaceInspections PollingPlaceInspection[]
+  preferredPollWorkers    PollWorker[]
 
   @@index([city, state])
   @@index([electoralZoneId, monitoringStatus])
@@ -757,6 +937,7 @@ model PollingSection {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   pollingPlace     PollingPlace   @relation(fields: [pollingPlaceId], references: [id], onDelete: Cascade)
+  pollWorkerAssignments TableAssignment[]
 
   @@unique([pollingPlaceId, number])
   @@index([status])
@@ -776,6 +957,7 @@ model IncidentCategory {
 }
 
 model Incident {
+  tickets                    IncidentTicket[]
   id                         String                      @id @default(cuid())
   code                       String                      @unique
   title                      String
@@ -818,6 +1000,7 @@ model Incident {
   resourceRequests           ResourceRequest[]
   postmortems                Postmortem[]                @relation("PostmortemPrimaryIncident")
   postmortemRelatedIncidents PostmortemRelatedIncident[]
+  alerts                     Alert[]
 
   @@index([electionId, status])
   @@index([electoralZoneId, status])
@@ -827,6 +1010,93 @@ model Incident {
   @@index([status, escalationLevel, slaDeadline])
   @@index([assetId])
   @@index([simulationId])
+}
+
+enum IncidentTicketStatus {
+  OPEN
+  TRIAGED
+  ESCALATED
+  CLOSED
+}
+
+model IncidentTicket {
+  id               String @id @default(cuid())
+  incidentId       String
+  title            String
+  description      String
+  priority         IncidentSeverity
+  status           IncidentTicketStatus @default(OPEN)
+  assignedToName   String?
+  escalationLevel Int @default(0)
+  createdById      String
+  closureReason   String?
+  closedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  incident        Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  escalationSteps EscalationStep[]
+  communications  CommunicationLog[]
+
+  @@index([status, priority, createdAt])
+  @@index([incidentId])
+}
+
+model EscalationStep {
+  id        String @id @default(cuid())
+  ticketId  String
+  level     Int
+  reason    String
+  actorId   String
+  createdAt DateTime @default(now())
+  ticket    IncidentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, level])
+}
+
+model CommunicationLog {
+  id            String @id @default(cuid())
+  ticketId      String
+  eventType     String
+  channel       String
+  status        String @default("PENDING")
+  attempts      Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError     String?
+  payload       Json
+  sentAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  ticket        IncidentTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([ticketId, createdAt])
+}
+
+model EscalationPolicy {
+  id               String           @id @default(cuid())
+  severity         IncidentSeverity @unique
+  alertAfterMinutes Int
+  targetLevel      Int
+  active           Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  alerts           Alert[]
+}
+
+model Alert {
+  id               String           @id @default(cuid())
+  incidentId       String
+  policyId         String
+  status           String           @default("OPEN")
+  message          String
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  createdAt        DateTime         @default(now())
+  incident         Incident         @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  policy           EscalationPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
+
+  @@unique([incidentId, policyId])
+  @@index([status, createdAt])
 }
 
 model IncidentEvent {
@@ -985,6 +1255,7 @@ model AssetReservation {
   updatedAt                   DateTime                     @updatedAt
   asset                       Asset                        @relation(fields: [assetId], references: [id], onDelete: Cascade)
   resourceRequestFulfillments ResourceRequestFulfillment[]
+  contingencyAllocation      ReserveUrnaAllocation?
 
   @@index([assetId, status])
   @@index([startsAt, endsAt])
@@ -1026,6 +1297,7 @@ model User {
   roles                                UserRole[]
   auditEvents                          AuditEvent[]
   notifications                        Notification[]
+  pollWorker                           PollWorker?
   notificationPreferences              NotificationPreference[]
   communicationAudiences               CommunicationAudience[]        @relation("CommunicationAudienceTarget")
   communicationRecipients              CommunicationRecipient[]       @relation("CommunicationRecipientUser")
@@ -1073,6 +1345,191 @@ model User {
   reportSavedViews                     ReportSavedView[]              @relation("ReportSavedViewOwner")
 
   @@index([status, name])
+}
+
+model PollingPlaceInspectionTemplate {
+  id             String                               @id @default(cuid())
+  code           String
+  name           String
+  inspectionType String
+  version        Int
+  active         Boolean                              @default(true)
+  createdAt      DateTime                             @default(now())
+  items          PollingPlaceInspectionTemplateItem[]
+  inspections    PollingPlaceInspection[]
+
+  @@unique([code, version])
+}
+
+model PollingPlaceInspectionTemplateItem {
+  id               String                          @id @default(cuid())
+  templateId       String
+  code             String
+  title            String
+  description      String?                         @db.Text
+  dimension        PollingPlaceInspectionDimension
+  required         Boolean                         @default(true)
+  critical         Boolean                         @default(false)
+  evidenceRequired Boolean                         @default(false)
+  sortOrder        Int
+  template         PollingPlaceInspectionTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, code])
+  @@index([templateId, dimension, sortOrder])
+}
+
+model PollingPlaceInspection {
+  id                   String                               @id @default(cuid())
+  electionId           String
+  electoralZoneId      String
+  pollingPlaceId       String
+  templateId           String
+  inspectionType       String
+  roundNumber          Int                                  @default(1)
+  previousInspectionId String?
+  status               PollingPlaceInspectionStatus         @default(DRAFT)
+  fitness              PollingPlaceInspectionFitness        @default(NOT_ASSESSED)
+  plannedAt            DateTime?
+  startedAt            DateTime?
+  completedAt          DateTime?
+  submittedAt          DateTime?
+  approvedAt           DateTime?
+  accessNotes          String?                              @db.Text
+  localContact         String?
+  lastExecutorId       String?
+  createdById          String
+  version              Int                                  @default(1)
+  updatedAt            DateTime                             @updatedAt
+  createdAt            DateTime                             @default(now())
+  election             Election                             @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  electoralZone        ElectoralZone                        @relation(fields: [electoralZoneId], references: [id], onDelete: Cascade)
+  pollingPlace         PollingPlace                         @relation(fields: [pollingPlaceId], references: [id], onDelete: Cascade)
+  template             PollingPlaceInspectionTemplate       @relation(fields: [templateId], references: [id])
+  previousInspection   PollingPlaceInspection?              @relation("InspectionRevisit", fields: [previousInspectionId], references: [id], onDelete: SetNull)
+  revisits             PollingPlaceInspection[]             @relation("InspectionRevisit")
+  responses            PollingPlaceInspectionResponse[]
+  assignees            PollingPlaceInspectionAssignee[]
+  findings             PollingPlaceInspectionFinding[]
+  evidenceLinks        PollingPlaceInspectionEvidenceLink[]
+  reviews              PollingPlaceInspectionReview[]
+  history              PollingPlaceInspectionHistory[]
+
+  @@unique([pollingPlaceId, electionId, inspectionType, roundNumber])
+  @@index([electionId, electoralZoneId, status])
+  @@index([pollingPlaceId, fitness])
+  @@index([plannedAt])
+}
+
+model PollingPlaceInspectionResponse {
+  id               String                          @id @default(cuid())
+  inspectionId     String
+  templateItemId   String
+  itemCode         String
+  dimension        PollingPlaceInspectionDimension
+  title            String
+  description      String?                         @db.Text
+  required         Boolean
+  critical         Boolean
+  evidenceRequired Boolean
+  sortOrder        Int
+  answer           PollingPlaceInspectionAnswer    @default(NOT_VERIFIED)
+  observation      String?                         @db.Text
+  justification    String?                         @db.Text
+  updatedById      String?
+  updatedAt        DateTime                        @updatedAt
+  inspection       PollingPlaceInspection          @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  findings         PollingPlaceInspectionFinding[]
+
+  @@unique([inspectionId, templateItemId])
+  @@index([inspectionId, dimension, answer])
+}
+
+model PollingPlaceInspectionAssignee {
+  id               String                             @id @default(cuid())
+  inspectionId     String
+  userId           String
+  userNameSnapshot String
+  role             PollingPlaceInspectionAssigneeRole
+  active           Boolean                            @default(true)
+  assignedAt       DateTime                           @default(now())
+  removedAt        DateTime?
+  inspection       PollingPlaceInspection             @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, userId, role])
+  @@index([userId, active])
+}
+
+model PollingPlaceInspectionFinding {
+  id                       String                              @id @default(cuid())
+  inspectionId             String
+  responseId               String?
+  title                    String
+  description              String                              @db.Text
+  dimension                PollingPlaceInspectionDimension
+  severity                 PollingPlaceInspectionSeverity
+  location                 String?
+  recommendation           String?                             @db.Text
+  responsibleId            String?
+  responsibleName          String?
+  dueAt                    DateTime?
+  status                   PollingPlaceInspectionFindingStatus @default(OPEN)
+  blocking                 Boolean                             @default(false)
+  blockingReason           String?                             @db.Text
+  resolution               String?                             @db.Text
+  resolvedAt               DateTime?
+  resolvedById             String?
+  riskAcceptanceReason     String?                             @db.Text
+  riskAcceptedById         String?
+  riskAcceptanceValidUntil DateTime?
+  inspection               PollingPlaceInspection              @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  response                 PollingPlaceInspectionResponse?     @relation(fields: [responseId], references: [id], onDelete: SetNull)
+
+  @@index([inspectionId, status, blocking])
+  @@index([responsibleId, dueAt])
+  @@index([dimension, severity])
+}
+
+model PollingPlaceInspectionEvidenceLink {
+  id           String                               @id @default(cuid())
+  inspectionId String
+  evidenceId   String
+  targetType   PollingPlaceInspectionEvidenceTarget
+  targetId     String
+  linkedById   String
+  linkedAt     DateTime                             @default(now())
+  removedAt    DateTime?
+  inspection   PollingPlaceInspection               @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, evidenceId, targetType, targetId])
+  @@index([targetType, targetId])
+}
+
+model PollingPlaceInspectionReview {
+  id           String                         @id @default(cuid())
+  inspectionId String
+  reviewerId   String
+  decision     String
+  fitness      PollingPlaceInspectionFitness?
+  reason       String?                        @db.Text
+  createdAt    DateTime                       @default(now())
+  inspection   PollingPlaceInspection         @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@index([inspectionId, createdAt])
+}
+
+model PollingPlaceInspectionHistory {
+  id           String                        @id @default(cuid())
+  inspectionId String
+  action       String
+  actorId      String?
+  fromStatus   PollingPlaceInspectionStatus?
+  toStatus     PollingPlaceInspectionStatus?
+  summary      String                        @db.Text
+  payload      Json?
+  createdAt    DateTime                      @default(now())
+  inspection   PollingPlaceInspection        @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@index([inspectionId, createdAt])
 }
 
 model Role {
@@ -1746,6 +2203,7 @@ model FieldSpecialty {
   active               Boolean                                  @default(true)
   createdAt            DateTime                                 @default(now())
   updatedAt            DateTime                                 @updatedAt
+  qualifications       FieldMemberQualification[]
   members              FieldMemberSpecialty[]
   shiftRequirements    FieldShiftSpecialtyRequirement[]
   templateRequirements FieldShiftTemplateSpecialtyRequirement[]
@@ -1766,6 +2224,7 @@ model FieldMember {
   updatedAt               DateTime                    @updatedAt
   team                    FieldTeam                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   role                    FieldRole                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  qualifications          FieldMemberQualification[]
   specialties             FieldMemberSpecialty[]
   shifts                  FieldShift[]
   shiftAssignments        FieldShiftAssignment[]
@@ -1795,6 +2254,18 @@ model FieldMemberUnavailability {
 
   @@index([memberId, startsAt, endsAt])
   @@index([actorId, createdAt])
+}
+
+model FieldMemberQualification {
+  id          String         @id @default(cuid())
+  memberId    String
+  specialtyId String
+  validUntil  DateTime       @db.Date
+  member      FieldMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  specialty   FieldSpecialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+
+  @@unique([memberId, specialtyId])
+  @@index([specialtyId])
 }
 
 model FieldMemberSpecialty {
@@ -2029,6 +2500,7 @@ model FieldShiftHistory {
 }
 
 model FieldAllocation {
+  requiredQualificationIds String[] @default([])
   id              String                @id @default(cuid())
   electionId      String
   teamId          String?
@@ -3398,3 +3870,804 @@ model ReportSavedView {
   @@index([ownerId, isDefault])
   @@index([shared, updatedAt])
 }
+
+// ---------------------------------------------------------------------------
+// Conciliação de encerramento do pleito.
+// Ver SPEC/2026-11-18-conciliacao-encerramento-pleito.md.
+// ---------------------------------------------------------------------------
+
+enum ClosureReconciliationStatus {
+  DRAFT
+  COLLECTING
+  IN_REVIEW
+  PENDING_EXCEPTIONS
+  READY
+  CLOSED
+  CANCELLED
+}
+
+enum ClosureItemCategory {
+  ASSET_RETURN
+  DELIVERY
+  DISPATCH
+  EVIDENCE
+}
+
+enum ClosureItemStatus {
+  PENDING
+  EXCEPTION
+  RESOLVED
+  ACCEPTED
+  DISMISSED
+}
+
+enum ClosureSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ClosureExceptionStatus {
+  REGISTERED
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum ClosureExceptionRisk {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ClosureSignoffRole {
+  OPERATIONS_LEAD
+  LOGISTICS
+  FIELD
+  AUDIT
+}
+
+enum ClosureHistoryAction {
+  CREATED
+  UPDATED
+  REFRESHED
+  ITEM_RESOLVED
+  ITEM_DISMISSED
+  ITEM_REOPENED
+  EXCEPTION_REGISTERED
+  EXCEPTION_ACCEPTED
+  EXCEPTION_REVOKED
+  SIGNOFF_ADDED
+  SIGNOFF_REMOVED
+  SUBMITTED
+  APPROVED
+  REOPENED
+  CLOSED
+  CANCELLED
+}
+
+model ClosureReconciliation {
+  id                 String                      @id @default(cuid())
+  electionId         String
+  electoralZoneId    String?
+  code               String                      @unique
+  status             ClosureReconciliationStatus @default(DRAFT)
+  notes              String?                     @db.Text
+  closureReason      String?                     @db.Text
+  assetsUnreturned   Int                         @default(0)
+  deliveriesPending  Int                         @default(0)
+  dispatchesOpen     Int                         @default(0)
+  evidenceMissing    Int                         @default(0)
+  exceptionsOpen     Int                         @default(0)
+  exceptionsAccepted Int                         @default(0)
+  exceptionsExpired  Int                         @default(0)
+  blockingItems      Int                         @default(0)
+  readinessScore     Int                         @default(0)
+  lastRefreshedAt    DateTime?
+  submittedAt        DateTime?
+  approvedAt         DateTime?
+  closedAt           DateTime?
+  cancelledAt        DateTime?
+  createdById        String?
+  submittedById      String?
+  approvedById       String?
+  closedById         String?
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+  election           Election                    @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  electoralZone      ElectoralZone?              @relation(fields: [electoralZoneId], references: [id], onDelete: SetNull)
+  items              ClosureReconciliationItem[]
+  exceptions         ClosureReconciliationException[]
+  signoffs           ClosureReconciliationSignoff[]
+  history            ClosureReconciliationHistory[]
+
+  @@index([electionId, status])
+  @@index([electoralZoneId, status])
+  @@index([status, updatedAt])
+}
+
+model ClosureReconciliationItem {
+  id               String                @id @default(cuid())
+  reconciliationId String
+  category         ClosureItemCategory
+  sourceType       String
+  sourceId         String
+  referenceLabel   String
+  title            String
+  detail           String?               @db.Text
+  severity         ClosureSeverity       @default(MEDIUM)
+  blocking         Boolean               @default(true)
+  status           ClosureItemStatus     @default(PENDING)
+  dueAt            DateTime?
+  detectedAt       DateTime              @default(now())
+  lastSeenAt       DateTime              @default(now())
+  resolvedAt       DateTime?
+  resolvedById     String?
+  resolutionNote   String?               @db.Text
+  payload          Json?
+  reconciliation   ClosureReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  exceptions       ClosureReconciliationException[]
+
+  @@unique([reconciliationId, category, sourceType, sourceId])
+  @@index([reconciliationId, status, blocking])
+  @@index([category, severity])
+  @@index([status, lastSeenAt])
+}
+
+model ClosureReconciliationException {
+  id               String                     @id @default(cuid())
+  reconciliationId String
+  itemId           String?
+  category         ClosureItemCategory
+  risk             ClosureExceptionRisk       @default(MEDIUM)
+  justification    String                     @db.Text
+  mitigation       String?                    @db.Text
+  status           ClosureExceptionStatus     @default(REGISTERED)
+  validUntil       DateTime?
+  registeredById   String
+  registeredByName String?
+  approvedById     String?
+  approvedAt       DateTime?
+  revokedAt        DateTime?
+  revokedById      String?
+  revokeReason     String?                    @db.Text
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  reconciliation   ClosureReconciliation       @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  item             ClosureReconciliationItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([reconciliationId, status])
+  @@index([status, validUntil])
+  @@index([itemId])
+}
+
+model ClosureReconciliationSignoff {
+  id               String                @id @default(cuid())
+  reconciliationId String
+  role             ClosureSignoffRole
+  userId           String
+  userNameSnapshot String
+  statement        String                @db.Text
+  signedAt         DateTime              @default(now())
+  reconciliation   ClosureReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+
+  @@unique([reconciliationId, role, userId])
+  @@index([reconciliationId, role])
+}
+
+model ClosureReconciliationHistory {
+  id               String                      @id @default(cuid())
+  reconciliationId String
+  action           ClosureHistoryAction
+  actorId          String?
+  summary          String
+  fromStatus       ClosureReconciliationStatus?
+  toStatus         ClosureReconciliationStatus?
+  payload          Json?
+  createdAt        DateTime                    @default(now())
+  reconciliation   ClosureReconciliation       @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+
+  @@index([reconciliationId, createdAt])
+  @@index([action, createdAt])
+}
+
+enum ContingencyFailureType {
+  POWER
+  HARDWARE
+  SEAL
+  SUPPLY
+  SOFTWARE
+  OTHER
+}
+
+enum ContingencySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ContingencyStatus {
+  OPEN
+  TRIAGED
+  DISPATCHED
+  SWAPPED
+  RESTORED
+  CLOSED
+  CANCELLED
+}
+
+enum ContingencyDecision {
+  REPLACE_URNA
+  RESUPPLY
+  REPAIR_IN_PLACE
+  OTHER
+}
+
+enum CriticalSupplyMovementKind {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model ContingencyCall {
+  id                 String                   @id @default(cuid())
+  code               String                   @unique
+  electionId         String
+  electoralZoneId    String
+  pollingPlaceId     String
+  pollingSectionId   String
+  incidentId         String?
+  failureType        ContingencyFailureType
+  severity           ContingencySeverity
+  status             ContingencyStatus        @default(OPEN)
+  decision           ContingencyDecision?
+  description        String                   @db.Text
+  triageNotes        String?                  @db.Text
+  reportedById       String?
+  reportedAt         DateTime                 @default(now())
+  triagedById        String?
+  triagedAt          DateTime?
+  dispatchNotes      String?                  @db.Text
+  dispatchedAt       DateTime?
+  swappedAt          DateTime?
+  restoredById       String?
+  restoredAt         DateTime?
+  restorationNotes   String?                  @db.Text
+  closedById         String?
+  closedAt           DateTime?
+  cancelledById      String?
+  cancelledAt        DateTime?
+  cancellationReason String?                  @db.Text
+  slaDeadline        DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  allocations        ReserveUrnaAllocation[]
+  swaps              UrnaSwap[]
+  supplyMovements    CriticalSupplyMovement[]
+  act                ContingencyAct?
+
+  @@index([electionId, status])
+  @@index([pollingSectionId, status])
+  @@index([severity, status])
+  @@index([slaDeadline, status])
+  @@index([status, reportedAt])
+}
+
+model ReserveUrnaAllocation {
+  id            String          @id @default(cuid())
+  callId        String
+  assetId       String
+  reservationId String          @unique
+  reservedById  String
+  allocatedAt   DateTime        @default(now())
+  releasedAt    DateTime?
+  releaseReason String?
+  call          ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+  reservation   AssetReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@unique([callId, assetId])
+  @@index([assetId, releasedAt])
+  @@index([callId, releasedAt])
+}
+
+model UrnaSwap {
+  id               String          @id @default(cuid())
+  callId           String
+  fromAssetId      String
+  toAssetId        String
+  fromSerialNumber String?
+  toSerialNumber   String?
+  brokenSealNumber String
+  newSealNumber    String
+  mrTransferred    Boolean         @default(false)
+  mrTransferNotes  String?         @db.Text
+  performedById    String
+  performedAt      DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+  call             ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, performedAt])
+  @@index([fromAssetId])
+  @@index([toAssetId])
+}
+
+model CriticalSupply {
+  id        String                   @id @default(cuid())
+  key       String                   @unique
+  name      String
+  unit      String
+  active    Boolean                  @default(true)
+  createdAt DateTime                 @default(now())
+  updatedAt DateTime                 @updatedAt
+  stocks    CriticalSupplyStock[]
+  movements CriticalSupplyMovement[]
+
+  @@index([active, name])
+}
+
+model CriticalSupplyStock {
+  id              String                   @id @default(cuid())
+  supplyId        String
+  scopeKey        String
+  electoralZoneId String?
+  pollingPlaceId  String?
+  quantity        Int                      @default(0)
+  minimumQuantity Int                      @default(0)
+  updatedAt       DateTime                 @updatedAt
+  supply          CriticalSupply           @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  movements       CriticalSupplyMovement[]
+
+  @@unique([supplyId, scopeKey])
+  @@index([supplyId, quantity])
+  @@index([scopeKey])
+}
+
+model CriticalSupplyMovement {
+  id           String                     @id @default(cuid())
+  supplyId     String
+  stockId      String?
+  callId       String?
+  kind         CriticalSupplyMovementKind
+  quantity     Int
+  balanceAfter Int
+  reason       String
+  actorId      String
+  createdAt    DateTime                   @default(now())
+  supply       CriticalSupply             @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  stock        CriticalSupplyStock?       @relation(fields: [stockId], references: [id], onDelete: SetNull)
+  call         ContingencyCall?           @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([supplyId, createdAt])
+  @@index([stockId, createdAt])
+  @@index([callId])
+}
+
+model ContingencyAct {
+  id         String          @id @default(cuid())
+  callId     String          @unique
+  summary    String          @db.Text
+  decisions  String          @db.Text
+  signers    Json
+  closedById String
+  closedAt   DateTime
+  createdAt  DateTime        @default(now())
+  call       ContingencyCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([closedAt])
+}
+
+enum PollWorkerOrigin {
+  VOLUNTEER
+  SUMMONED
+}
+
+enum PollWorkerRole {
+  PRESIDENT
+  FIRST_WORKER
+  SECOND_WORKER
+  SECRETARY
+}
+
+enum PollWorkerSummonsStatus {
+  SUMMONED
+  CONFIRMED
+  DISPENSED
+  NO_SHOW
+}
+
+enum PollWorkerTrainingModule {
+  APP
+  IN_PERSON
+  MACHINE_SIMULATION
+}
+
+enum PollWorkerCertificateKind {
+  WORKED_DAY
+  TRAINING_HOURS
+}
+
+model PollWorker {
+  id                      String                  @id @default(cuid())
+  name                    String
+  voterTitle              String                  @unique
+  electoralZoneId         String
+  origin                  PollWorkerOrigin
+  email                   String?
+  phone                   String?
+  preferredPollingPlaceId String?
+  userId                  String?                 @unique
+  createdById             String
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  electoralZone           ElectoralZone           @relation(fields: [electoralZoneId], references: [id], onDelete: Restrict)
+  preferredPollingPlace   PollingPlace?            @relation(fields: [preferredPollingPlaceId], references: [id], onDelete: SetNull)
+  user                    User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  summons                 PollWorkerSummons[]
+
+  @@index([electoralZoneId, name])
+  @@index([preferredPollingPlaceId])
+}
+
+model PollWorkerSummons {
+  id                  String                  @id @default(cuid())
+  pollWorkerId        String
+  electionId          String
+  electoralZoneId     String
+  role                PollWorkerRole
+  reserve             Boolean                 @default(false)
+  status              PollWorkerSummonsStatus @default(SUMMONED)
+  createdById         String
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  sentAt              DateTime?
+  sentById            String?
+  confirmedAt         DateTime?
+  confirmedById       String?
+  dispensedAt         DateTime?
+  dispensedById       String?
+  dispenseReason      String?
+  dispenseDocumentRef String?
+  dispenseDecision    String?
+  pollWorker          PollWorker              @relation(fields: [pollWorkerId], references: [id], onDelete: Restrict)
+  election            Election                @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  electoralZone       ElectoralZone           @relation(fields: [electoralZoneId], references: [id], onDelete: Restrict)
+  assignments         TableAssignment[]
+  trainings           PollWorkerTraining[]
+  certificates        PollWorkerCertificate[]
+
+  @@unique([pollWorkerId, electionId])
+  @@index([electionId, electoralZoneId, status, reserve])
+  @@index([electoralZoneId])
+}
+
+model PollWorkerTraining {
+  id           String                   @id @default(cuid())
+  summonsId    String
+  module       PollWorkerTrainingModule
+  score        Int
+  hours        Float
+  completedAt  DateTime
+  recordedById String
+  recordedAt   DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  summons      PollWorkerSummons        @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+
+  @@unique([summonsId, module])
+}
+
+model TableAssignment {
+  id               String            @id @default(cuid())
+  summonsId        String
+  electionId       String
+  pollingSectionId String
+  role             PollWorkerRole
+  active           Boolean           @default(true)
+  assignedById     String
+  assignedAt       DateTime          @default(now())
+  releasedById     String?
+  releasedAt       DateTime?
+  summons          PollWorkerSummons @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+  election         Election          @relation(fields: [electionId], references: [id], onDelete: Restrict)
+  pollingSection   PollingSection    @relation(fields: [pollingSectionId], references: [id], onDelete: Restrict)
+  attendances      CheckinAttendance[]
+  absences         PollWorkerAbsence[]
+
+  @@index([summonsId])
+  @@index([electionId, pollingSectionId, active])
+  @@index([pollingSectionId])
+}
+
+model CheckinAttendance {
+  id            String          @id @default(cuid())
+  assignmentId  String
+  roundId       String
+  signature     String
+  checkedInById String
+  checkedInAt   DateTime        @default(now())
+  assignment    TableAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  round         ElectionRound   @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, roundId])
+  @@index([roundId, checkedInAt])
+}
+
+model PollWorkerAbsence {
+  id           String          @id @default(cuid())
+  assignmentId String
+  roundId      String
+  markedById   String
+  markedAt     DateTime        @default(now())
+  assignment   TableAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  round        ElectionRound   @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, roundId])
+  @@index([roundId, markedAt])
+}
+
+model PollWorkerCertificate {
+  id         String                    @id @default(cuid())
+  summonsId  String
+  roundId    String?
+  kind       PollWorkerCertificateKind
+  hours      Float?
+  issuedById String
+  issuedAt   DateTime                  @default(now())
+  summons    PollWorkerSummons         @relation(fields: [summonsId], references: [id], onDelete: Restrict)
+  round      ElectionRound?            @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@unique([summonsId, kind, roundId])
+  @@index([roundId, issuedAt])
+}
+
+model ExternalRecord {
+  id               String                         @id @default(cuid())
+  source           String
+  entityType       ExternalRecordType
+  externalId       String
+  payloadHash      String
+  externalVersion  String?
+  externalUpdatedAt DateTime?
+  rawPayload       Json
+  normalizedPayload Json
+  validationStatus ExternalRecordValidationStatus @default(VALID)
+  rejectionReason  String?
+  firstSeenAt      DateTime                       @default(now())
+  lastSeenAt       DateTime                       @default(now())
+  createdAt        DateTime                       @default(now())
+  updatedAt        DateTime                       @updatedAt
+
+  @@unique([source, entityType, externalId])
+  @@index([entityType, validationStatus, lastSeenAt])
+  @@index([source, externalUpdatedAt])
+}
+
+model SyncLog {
+  id               String             @id @default(cuid())
+  source           String
+  entityTypes      ExternalRecordType[]
+  mode             ExternalSyncMode
+  status           ExternalSyncStatus @default(RUNNING)
+  startedAt        DateTime           @default(now())
+  finishedAt       DateTime?
+  readCount        Int                @default(0)
+  createdCount     Int                @default(0)
+  updatedCount     Int                @default(0)
+  unchangedCount   Int                @default(0)
+  rejectedCount    Int                @default(0)
+  cursor           String?
+  errorSummary     String?
+  metadata         Json?
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([status, startedAt])
+  @@index([source, startedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Auditoria de Integridade e Votação Paralela das Urnas
+// ---------------------------------------------------------------------------
+
+enum UrnaIntegrityModality {
+  PARALLEL_VOTING
+  SECTION_BIOMETRIC
+}
+
+enum UrnaIntegrityStatus {
+  SCHEDULED
+  PREPARATION
+  VOTING
+  RECONCILING
+  CONCLUDED
+  INVALIDATED
+}
+
+enum UrnaHashVerificationStatus {
+  MATCH
+  MISMATCH
+}
+
+enum UrnaFindingSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model UrnaSealingDigest {
+  id              String   @id @default(cuid())
+  packageVersion  String
+  softwareName    String
+  expectedHash    String
+  ceremonyDate    DateTime
+  sealedBy        String
+  certificateInfo String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  verifications   UrnaHashVerification[]
+
+  @@unique([packageVersion, softwareName])
+}
+
+model UrnaIntegritySession {
+  id                    String                @id @default(cuid())
+  code                  String                @unique
+  electionId            String
+  electoralZoneId       String
+  pollingSectionId      String
+  urnaSerialNumber      String
+  modality              UrnaIntegrityModality @default(PARALLEL_VOTING)
+  status                UrnaIntegrityStatus   @default(SCHEDULED)
+  scheduledDate         DateTime
+  zeresimaVerified      Boolean               @default(false)
+  operatorName          String
+  auditorName           String
+  auditorEntity         String?
+  startedAt             DateTime?
+  concludedAt           DateTime?
+  totalExpectedVotes    Int                   @default(0)
+  totalComputedVotes    Int                   @default(0)
+  discrepancyCount      Int                   @default(0)
+  reconciliationSummary Json?
+  concludingRemarks     String?
+  createdById           String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  ballotBatches         MockBallotBatch[]
+  hashVerifications     UrnaHashVerification[]
+  findings              UrnaIntegrityFinding[]
+
+  @@index([electionId, electoralZoneId])
+  @@index([status, scheduledDate])
+  @@index([urnaSerialNumber])
+}
+
+model MockBallotBatch {
+  id              String               @id @default(cuid())
+  sessionId       String
+  batchNumber     Int
+  originParty     String?
+  totalBallots    Int                  @default(0)
+  votesByOption   Json
+  isTyped         Boolean              @default(false)
+  typedAt         DateTime?
+  typedBy         String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  session         UrnaIntegritySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, batchNumber])
+  @@index([sessionId])
+}
+
+model UrnaHashVerification {
+  id                 String                     @id @default(cuid())
+  sessionId          String
+  digestId           String?
+  softwareComponent  String
+  computedHash       String
+  expectedHash       String
+  status             UrnaHashVerificationStatus
+  verifiedAt         DateTime                   @default(now())
+  verifiedBy         String
+  notes              String?
+
+  session            UrnaIntegritySession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sealingDigest      UrnaSealingDigest?         @relation(fields: [digestId], references: [id])
+
+  @@index([sessionId])
+  @@index([digestId])
+}
+
+model UrnaIntegrityFinding {
+  id          String              @id @default(cuid())
+  sessionId   String
+  severity    UrnaFindingSeverity @default(INFO)
+  title       String
+  description String
+  loggedAt    DateTime            @default(now())
+  loggedBy    String
+  resolved    Boolean             @default(false)
+  resolution  String?
+
+  session     UrnaIntegritySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, severity])
+}
+
+// ---------------------------------------------------------------------------
+// Painel de Análise Operacional e KPIs
+// ---------------------------------------------------------------------------
+
+enum OperationalKpiCategory {
+  OPERATIONS
+  LOGISTICS
+  AUDIT
+  INCIDENTS
+  WORKFORCE
+}
+
+enum OperationalKpiStatus {
+  ON_TRACK
+  AT_RISK
+  CRITICAL
+}
+
+enum DashboardWidgetType {
+  COUNTER
+  BAR_CHART
+  LINE_CHART
+  GAUGE
+}
+
+model OperationalKpi {
+  id              String                 @id @default(cuid())
+  code            String                 @unique
+  name            String
+  category        OperationalKpiCategory
+  description     String?
+  currentValue    Float                  @default(0)
+  targetValue     Float                  @default(100)
+  unit            String                 @default("%")
+  status          OperationalKpiStatus   @default(ON_TRACK)
+  electionId      String?
+  calculatedAt    DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([category, status])
+  @@index([electionId])
+}
+
+model DashboardWidget {
+  id          String              @id @default(cuid())
+  title       String
+  widgetType  DashboardWidgetType @default(COUNTER)
+  kpiCode     String?
+  displayOrder Int                @default(0)
+  width       Int                 @default(1) // 1 = normal, 2 = full width
+  config      Json?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([displayOrder])
+}
+
+model ReportExportLog {
+  id            String   @id @default(cuid())
+  format        String   // CSV, JSON
+  reportName    String
+  recordsCount  Int      @default(0)
+  filters       Json?
+  exportedBy    String
+  exportedAt    DateTime @default(now())
+
+  @@index([exportedAt])
+}
+
+

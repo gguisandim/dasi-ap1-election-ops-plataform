@@ -34,10 +34,15 @@ export default defineConfig({
     {
       command: "npm run start:prod -w @eops/api",
       env: {
+        ...(process.env.DATABASE_URL
+          ? { DATABASE_URL: process.env.DATABASE_URL }
+          : {}),
         JWT_SECRET:
           process.env.JWT_SECRET ??
           "e2e-only-secret-with-at-least-24-characters",
         PORT: "3001",
+        NODE_ENV: "test",
+        POLL_WORKERS_TEST_NOW: process.env.POLL_WORKERS_TEST_NOW ?? "2026-10-04T10:00:00.000Z",
       },
       url: "http://127.0.0.1:3001/api/health",
       reuseExistingServer: !process.env.CI,

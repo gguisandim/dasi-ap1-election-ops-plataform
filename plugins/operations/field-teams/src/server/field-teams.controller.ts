@@ -83,7 +83,13 @@ export class FieldTeamsController {
     return this.service.availability(query);
   }
   @Get("members/:id") member(@Param("id") id: string) {
-    return this.service.findMember(id);
+    return this.service.findMember(id).then((member) => ({
+      ...member,
+      qualifications: member.qualifications.map((item) => ({
+        ...item,
+        validUntil: item.validUntil.toISOString().slice(0, 10),
+      })),
+    }));
   }
   @Permissions(PERMISSIONS.fieldTeams.manage) @Post("members") createMember(
     @Body() dto: CreateMemberDto,
@@ -97,7 +103,15 @@ export class FieldTeamsController {
     @Body() dto: UpdateMemberDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.service.updateMember(id, dto, request.user.id);
+    return this.service
+      .updateMember(id, dto, request.user.id)
+      .then((member) => ({
+        ...member,
+        qualifications: member.qualifications.map((item) => ({
+          ...item,
+          validUntil: item.validUntil.toISOString().slice(0, 10),
+        })),
+      }));
   }
   @Permissions(PERMISSIONS.fieldTeams.manage)
   @Post("members/:id/unavailability")
@@ -169,6 +183,11 @@ export class FieldTeamsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.service.createAllocation(dto, request.user.id);
+  }
+  @Permissions(PERMISSIONS.fieldTeams.manage)
+  @Post("allocations/qualification-check")
+  qualificationCheck(@Body() dto: CreateAllocationDto) {
+    return this.service.qualificationCheck(dto);
   }
   @Get("checks") checks(@Query() query: FieldTeamsQueryDto) {
     return this.service.checks(query);

@@ -1,4 +1,38 @@
+interface InspectionEventPayload { entityId: string; actorId?: string; inspectionId: string; electionId: string; pollingPlaceId: string; }
+
+interface ClosureEventPayload { entityId: string; actorId?: string; reconciliationId: string; electionId: string; }
+
+interface ContingencyCallEventScope {
+  entityId: string;
+  callId: string;
+  actorId: string;
+  code: string;
+  electionId: string;
+  electoralZoneId: string;
+  pollingPlaceId: string;
+  pollingSectionId: string;
+  status: string;
+}
+
+interface IncidentTicketEventPayload {
+  entityId: string;
+  ticketId: string;
+  incidentId: string;
+  title: string;
+  status: string;
+  priority: string;
+  actorId: string;
+}
+
 export interface DomainEventMap {
+  "urna_integrity.divergence_detected": { entityId:string; auditId:string; urnSerialNumber:string; count:number; actorId:string; };
+  "external_api.sync_completed": { entityId: string; syncLogId: string; source: string; readCount: number; rejectedCount: number; status: string; };
+  "external_api.sync_failed": { entityId: string; syncLogId: string; source: string; error: string; };
+  "ticket.created": IncidentTicketEventPayload;
+  "ticket.updated": IncidentTicketEventPayload;
+  "ticket.closed": IncidentTicketEventPayload;
+  "incident.alert_created": { entityId: string; incidentId: string; policyId: string; severity: string; };
+  "incident.alert_acknowledged": { entityId: string; incidentId: string; actorId: string; };
   "incident.created": {
     entityId: string;
     actorId?: string;
@@ -135,6 +169,9 @@ export interface DomainEventMap {
   };
 
   "asset.status_changed": {
+    isSimulated?: boolean;
+    simulationId?: string;
+    electionId?: string;
     entityId: string;
     actorId?: string;
     assetTag: string;
@@ -785,6 +822,26 @@ export interface DomainEventMap {
     level: string;
   };
 
+  "polling_place_inspection.created": InspectionEventPayload & { roundNumber: number };
+  "polling_place_inspection.scheduled": InspectionEventPayload & { plannedAt: string };
+  "polling_place_inspection.started": InspectionEventPayload;
+  "polling_place_inspection.submitted": InspectionEventPayload;
+  "polling_place_inspection.approved": InspectionEventPayload & { fitness: string };
+  "polling_place_inspection.changes_requested": InspectionEventPayload & { reason: string };
+  "polling_place_inspection.reopened": InspectionEventPayload & { reason: string };
+  "polling_place_inspection.cancelled": InspectionEventPayload & { reason: string };
+  "polling_place_inspection.blocking_finding_created": InspectionEventPayload & { findingId: string };
+  "polling_place_inspection.blocking_finding_resolved": InspectionEventPayload & { findingId: string };
+  "polling_place_inspection.fitness_changed": InspectionEventPayload & { from: string; to: string };
+
+  "closure_reconciliation.created": ClosureEventPayload & { code: string };
+  "closure_reconciliation.refreshed": ClosureEventPayload & { blockingItems: number; readinessScore: number };
+  "closure_reconciliation.exception_registered": ClosureEventPayload & { exceptionId: string; category: string; risk: string };
+  "closure_reconciliation.submitted": ClosureEventPayload & { blockingItems: number; readinessScore: number };
+  "closure_reconciliation.approved": ClosureEventPayload & { readinessScore: number };
+  "closure_reconciliation.closed": ClosureEventPayload & { readinessScore: number; exceptionsAccepted: number };
+  "closure_reconciliation.reopened": ClosureEventPayload & { reason: string };
+
   "preparation_checklist.approved": {
     entityId: string;
     actorId?: string;
@@ -1143,6 +1200,138 @@ export interface DomainEventMap {
     cancelledAt: string;
   };
 
+  "contingency.call_opened": ContingencyCallEventScope & {
+    failureType: string;
+    severity: string;
+    slaDeadline?: string | null;
+  };
+  "contingency.call_updated": ContingencyCallEventScope & {
+    changes: Record<string, { from: unknown; to: unknown }>;
+  };
+  "contingency.call_triaged": ContingencyCallEventScope & {
+    decision: string;
+    from: string;
+    to: string;
+    triagedAt: string;
+  };
+  "contingency.call_dispatched": ContingencyCallEventScope & {
+    assetId?: string | null;
+    supplyMovementIds: string[];
+    from: string;
+    to: string;
+    dispatchedAt: string;
+  };
+  "contingency.urna_swapped": ContingencyCallEventScope & {
+    fromAssetId: string;
+    toAssetId: string;
+    mrTransferred: boolean;
+    from: string;
+    to: string;
+    swappedAt: string;
+  };
+  "contingency.voting_restored": ContingencyCallEventScope & {
+    from: string;
+    to: string;
+    restoredAt: string;
+    mttrMinutes: number;
+  };
+  "contingency.call_closed": ContingencyCallEventScope & {
+    actId: string;
+    signerCount: number;
+    from: string;
+    to: string;
+    closedAt: string;
+  };
+  "contingency.call_cancelled": ContingencyCallEventScope & {
+    from: string;
+    to: string;
+    cancelledAt: string;
+  };
+  "contingency.reserve_allocated": ContingencyCallEventScope & {
+    assetId: string;
+    dispatchedAt: string;
+  };
+  "contingency.supply_moved": {
+    entityId: string;
+    actorId: string;
+    supplyId: string;
+    supplyKey: string;
+    kind: string;
+    quantity: number;
+    balanceAfter: number;
+    scopeKey: string;
+    callId?: string | null;
+    pollingSectionId?: string;
+    status?: string;
+  };
+  "contingency.supply_stock_low": {
+    entityId: string;
+    actorId?: string;
+    supplyId: string;
+    supplyKey: string;
+    scopeKey: string;
+    quantity: number;
+    minimumQuantity: number;
+  };
+
+  "urna_integrity.session_scheduled": {
+    sessionId: string;
+    code: string;
+    electionId: string;
+    electoralZoneId: string;
+    pollingSectionId: string;
+    urnaSerialNumber: string;
+    modality: string;
+    actorId?: string;
+  };
+  "urna_integrity.preparation_started": {
+    sessionId: string;
+    urnaSerialNumber: string;
+    zeresimaVerified: boolean;
+    actorId?: string;
+  };
+  "urna_integrity.hash_verified": {
+    sessionId: string;
+    softwareComponent: string;
+    status: "MATCH" | "MISMATCH";
+    computedHash: string;
+    actorId?: string;
+  };
+  "urna_integrity.batch_typed": {
+    sessionId: string;
+    batchNumber: number;
+    totalBallots: number;
+    typedBy: string;
+  };
+  "urna_integrity.reconciled": {
+    sessionId: string;
+    discrepancyCount: number;
+    totalExpectedVotes: number;
+    totalComputedVotes: number;
+    actorId?: string;
+  };
+  "urna_integrity.concluded": {
+    sessionId: string;
+    status: "CONCLUDED" | "INVALIDATED";
+    discrepancyCount: number;
+    auditorName: string;
+    actorId?: string;
+  };
+
+  "analytics.kpi_calculated": {
+    kpiCode: string;
+    category: string;
+    currentValue: number;
+    targetValue: number;
+    status: "ON_TRACK" | "AT_RISK" | "CRITICAL";
+  };
+  "analytics.report_exported": {
+    reportId: string;
+    format: string;
+    recordsCount: number;
+    exportedBy: string;
+  };
+
   "postmortem.created": {
     entityId: string;
     actorId: string;
@@ -1254,6 +1443,7 @@ export interface DomainEventMap {
     rationale: string;
   };
   "simulated_incident.created": {
+    isSimulated?: boolean;
     entityId: string;
     actorId?: string;
     code: string;
@@ -1570,6 +1760,76 @@ export const NOTIFICATION_EVENT_CATALOG = [
     requiredPermission: "resource-requests.read",
   },
   {
+    eventName: "contingency.call_opened",
+    domain: "Contingência",
+    label: "Chamado de contingência aberto",
+    description: "Uma seção relatou falha e precisa de triagem.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.call_triaged",
+    domain: "Contingência",
+    label: "Chamado triado",
+    description: "A triagem definiu a decisão de atendimento.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.call_dispatched",
+    domain: "Contingência",
+    label: "Recursos despachados",
+    description: "Urna reserva ou suprimento crítico foi enviado ao local.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.reserve_allocated",
+    domain: "Contingência",
+    label: "Urna reserva alocada",
+    description: "Uma urna do inventário foi reservada para o chamado.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.urna_swapped",
+    domain: "Contingência",
+    label: "Urna substituída",
+    description: "A troca de urna, lacres e MR foi registrada.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.voting_restored",
+    domain: "Contingência",
+    label: "Votação restabelecida",
+    description: "A seção voltou a operar e o MTTR foi calculado.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.call_closed",
+    domain: "Contingência",
+    label: "Contingência encerrada",
+    description: "A ata de contingência foi registrada e o chamado fechado.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.call_cancelled",
+    domain: "Contingência",
+    label: "Contingência cancelada",
+    description: "Um chamado de contingência foi cancelado com justificativa.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.supply_moved",
+    domain: "Suprimentos críticos",
+    label: "Movimento de suprimento",
+    description: "Entrada, saída ou ajuste de saldo foi registrado.",
+    requiredPermission: "contingency.read",
+  },
+  {
+    eventName: "contingency.supply_stock_low",
+    domain: "Suprimentos críticos",
+    label: "Estoque crítico baixo",
+    description: "O saldo de um suprimento atingiu o mínimo configurado.",
+    requiredPermission: "contingency.read",
+  },
+  {
     eventName: "postmortem.submitted",
     domain: "Postmortem",
     label: "Postmortem para revisão",
@@ -1618,6 +1878,58 @@ export const NOTIFICATION_EVENT_CATALOG = [
     description: "Uma ação corretiva passou do prazo definido.",
     requiredPermission: "postmortems.read",
   },
+  {
+    eventName: "closure_reconciliation.created",
+    domain: "Encerramento",
+    label: "Conciliação aberta",
+    description: "Uma conciliação de encerramento de pleito foi criada.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.refreshed",
+    domain: "Encerramento",
+    label: "Conciliação atualizada",
+    description:
+      "A detecção atualizou as pendências de ativos, entregas, despachos e evidências.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.exception_registered",
+    domain: "Encerramento",
+    label: "Exceção registrada",
+    description:
+      "Uma pendência de encerramento recebeu exceção justificada pendente de aprovação.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.submitted",
+    domain: "Encerramento",
+    label: "Conciliação submetida",
+    description: "A conciliação foi submetida para revisão e encerramento.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.approved",
+    domain: "Encerramento",
+    label: "Conciliação aprovada",
+    description: "A conciliação foi aprovada por usuário distinto do autor.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.closed",
+    domain: "Encerramento",
+    label: "Encerramento concluído",
+    description:
+      "O encerramento operacional do pleito foi concluído com a conciliação fechada.",
+    requiredPermission: "closure-reconciliation.read",
+  },
+  {
+    eventName: "closure_reconciliation.reopened",
+    domain: "Encerramento",
+    label: "Conciliação reaberta",
+    description: "Uma conciliação encerrada voltou para tratamento.",
+    requiredPermission: "closure-reconciliation.read",
+  },
 ] as const satisfies readonly NotificationEventDefinition[];
 
 export function requiredPermissionForEvent(
@@ -1627,7 +1939,7 @@ export function requiredPermissionForEvent(
     (item) => item.eventName === name,
   );
   if (configured?.requiredPermission) return configured.requiredPermission;
-  if (name.startsWith("incident.")) return "incidents.read";
+  if (name.startsWith("incident.") || name.startsWith("ticket.")) return "incidents.read";
   if (name.startsWith("asset.")) return "inventory.read";
   if (name.startsWith("transmission.")) return "transmission.read";
   if (name.startsWith("simulation.")) return "simulation.read";
@@ -1645,10 +1957,18 @@ export function requiredPermissionForEvent(
   if (name.startsWith("risk.")) return "risks.read";
   if (name.startsWith("preparation_checklist."))
     return "preparation-checklists.read";
+  if (name.startsWith("polling_place_inspection."))
+    return "polling-place-inspections.read";
+  if (name.startsWith("closure_reconciliation."))
+    return "closure-reconciliation.read";
   if (name.startsWith("simulated_incident.")) return "incidents.read";
   if (name.startsWith("report_view.")) return "reports.read";
   if (name.startsWith("resource_request.")) return "resource-requests.read";
+  if (name.startsWith("contingency.")) return "contingency.read";
+  if (name.startsWith("urna_integrity.")) return "urna-integrity.read";
   if (name.startsWith("postmortem.")) return "postmortems.read";
+  if (name.startsWith("external_api.")) return "external-api.read";
+  if (name.startsWith("urna_integrity.")) return "urna-integrity.read";
   if (name.startsWith("command_center.")) return "command-center.read";
   if (name.startsWith("user.")) return "users.read";
   if (name.startsWith("election.")) return "elections.read";

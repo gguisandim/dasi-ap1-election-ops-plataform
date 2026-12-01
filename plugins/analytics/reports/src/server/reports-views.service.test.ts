@@ -32,6 +32,13 @@ describe("validação de filtros de view", () => {
     expect(() => normalizeViewFilters({ ownerId: "hack" })).toThrow(/nao suportado/);
   });
 
+  it("persiste a escolha explícita de incluir ou excluir dados simulados", () => {
+    expect(normalizeViewFilters({ includeSimulated: true })).toEqual({ includeSimulated: true });
+    expect(normalizeViewFilters({ includeSimulated: false })).toEqual({ includeSimulated: false });
+    expect(() => normalizeViewFilters({ includeSimulated: "true" })).toThrow(/Valor invalido/);
+    expect(() => normalizeViewFilters({ includeSimulated: ["true"] })).toThrow(/Valor invalido/);
+  });
+
   it("restringe métricas ao vocabulário", () => {
     expect(normalizeViewMetrics(["incidentsOpened", "incidentsOpened"])).toEqual(["incidentsOpened"]);
     expect(() => normalizeViewMetrics(["naoExiste"])).toThrow(/vocabulario/);
@@ -77,5 +84,31 @@ describe("ownership e compartilhamento", () => {
     prisma.reportSavedView.findUnique.mockResolvedValue({ id: "view-9", ownerId: "other", shared: false });
     const { instance } = service(prisma);
     await expect(instance.update("view-9", { name: "Nova" }, "user-1", [])).rejects.toThrow(/nao pode alterar/);
+  });
+
+  it("resolve view privada para o owner", async () => {
+    const prisma = createPrisma();
+    prisma.reportSavedView.findUnique.mockResolvedValue({ id: "view-1", ownerId: "user-1", shared: false, owner: { id: "user-1", name: "Operador" } });
+    const { instance } = service(prisma);
+    await expect(instance.resolveForExport("view-1", "user-1")).resolves.toMatchObject({ id: "view-1" });
+  });
+
+  it("resolve view compartilhada para outro usuario", async () => {
+    const prisma = createPrisma();
+    prisma.reportSavedView.findUnique.mockResolvedValue({ id: "view-1", ownerId: "owner", shared: true, owner: { id: "owner", name: "Supervisor" } });
+    const { instance } = service(prisma);
+    await expect(instance.resolveForExport("view-1", "user-1")).resolves.toMatchObject({ shared: true });
+  });
+
+  it("rejeita exportacao de view privada de outro owner", async () => {
+    const prisma = createPrisma();
+    prisma.reportSavedView.findUnique.mockResolvedValue({ id: "view-1", ownerId: "owner", shared: false });
+    const { instance } = service(prisma);
+    await expect(instance.resolveForExport("view-1", "user-1")).rejects.toThrow(/nao pode exportar/);
+  });
+
+  it("retorna not found para view inexistente", async () => {
+    const { instance } = service(createPrisma());
+    await expect(instance.resolveForExport("missing", "user-1")).rejects.toThrow(/nao encontrada/);
   });
 });

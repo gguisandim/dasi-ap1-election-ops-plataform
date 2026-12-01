@@ -21,6 +21,11 @@ export const PERMISSIONS = {
     export: "reports.export",
     manage: "reports.manage",
   },
+  analytics: {
+    read: "analytics.read",
+    manage: "analytics.manage",
+    export: "analytics.export",
+  },
   fieldTeams: { read: "field-teams.read", manage: "field-teams.manage" },
 
   communications: {
@@ -63,6 +68,26 @@ export const PERMISSIONS = {
     approve: "resource-requests.approve",
     fulfill: "resource-requests.fulfill",
   },
+  contingency: {
+    read: "contingency.read",
+    create: "contingency.create",
+    triage: "contingency.triage",
+    dispatch: "contingency.dispatch",
+    close: "contingency.close",
+    supplies: "contingency.supplies.manage",
+  },
+  pollWorkers: {
+    read: "poll-workers.read",
+    manage: "poll-workers.manage",
+    decide: "poll-workers.decide",
+    attendance: "poll-workers.attendance",
+  },
+  urnaIntegrity: {
+    read: "urna-integrity.read",
+    create: "urna-integrity.create",
+    manage: "urna-integrity.manage",
+    audit: "urna-integrity.audit",
+  },
   postmortems: {
     read: "postmortems.read",
     manage: "postmortems.manage",
@@ -75,10 +100,28 @@ export const PERMISSIONS = {
     manage: "preparation-checklists.manage",
     approve: "preparation-checklists.approve",
   },
+  pollingPlaceInspections: {
+    read: "polling-place-inspections.read",
+    create: "polling-place-inspections.create",
+    execute: "polling-place-inspections.execute",
+    manage: "polling-place-inspections.manage",
+    review: "polling-place-inspections.review",
+    acceptRisk: "polling-place-inspections.accept-risk",
+  },
+  closureReconciliation: {
+    read: "closure-reconciliation.read",
+    create: "closure-reconciliation.create",
+    refresh: "closure-reconciliation.refresh",
+    manage: "closure-reconciliation.manage",
+    exceptions: "closure-reconciliation.exceptions",
+    approve: "closure-reconciliation.approve",
+    close: "closure-reconciliation.close",
+  },
   tasks: {
     read: "tasks.read",
     manage: "tasks.manage",
   },
+  externalApi: { read: "external-api.read", manage: "external-api.manage" },
 
   users: { read: "users.read", manage: "users.manage" },
   roles: { read: "roles.read", manage: "roles.manage" },
@@ -111,6 +154,10 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.reports.read,
   PERMISSIONS.reports.export,
   PERMISSIONS.reports.manage,
+
+  PERMISSIONS.analytics.read,
+  PERMISSIONS.analytics.manage,
+  PERMISSIONS.analytics.export,
 
   PERMISSIONS.fieldTeams.read,
   PERMISSIONS.fieldTeams.manage,
@@ -148,6 +195,23 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.resourceRequests.approve,
   PERMISSIONS.resourceRequests.fulfill,
 
+  PERMISSIONS.contingency.read,
+  PERMISSIONS.contingency.create,
+  PERMISSIONS.contingency.triage,
+  PERMISSIONS.contingency.dispatch,
+  PERMISSIONS.contingency.close,
+  PERMISSIONS.contingency.supplies,
+
+  PERMISSIONS.pollWorkers.read,
+  PERMISSIONS.pollWorkers.manage,
+  PERMISSIONS.pollWorkers.decide,
+  PERMISSIONS.pollWorkers.attendance,
+
+  PERMISSIONS.urnaIntegrity.read,
+  PERMISSIONS.urnaIntegrity.create,
+  PERMISSIONS.urnaIntegrity.manage,
+  PERMISSIONS.urnaIntegrity.audit,
+
   PERMISSIONS.postmortems.read,
   PERMISSIONS.postmortems.manage,
   PERMISSIONS.postmortems.review,
@@ -157,8 +221,26 @@ export const PLATFORM_PERMISSION_KEYS = [
   PERMISSIONS.preparationChecklists.manage,
   PERMISSIONS.preparationChecklists.approve,
 
+  PERMISSIONS.pollingPlaceInspections.read,
+  PERMISSIONS.pollingPlaceInspections.create,
+  PERMISSIONS.pollingPlaceInspections.execute,
+  PERMISSIONS.pollingPlaceInspections.manage,
+  PERMISSIONS.pollingPlaceInspections.review,
+  PERMISSIONS.pollingPlaceInspections.acceptRisk,
+
+  PERMISSIONS.closureReconciliation.read,
+  PERMISSIONS.closureReconciliation.create,
+  PERMISSIONS.closureReconciliation.refresh,
+  PERMISSIONS.closureReconciliation.manage,
+  PERMISSIONS.closureReconciliation.exceptions,
+  PERMISSIONS.closureReconciliation.approve,
+  PERMISSIONS.closureReconciliation.close,
+
   PERMISSIONS.tasks.read,
   PERMISSIONS.tasks.manage,
+
+  PERMISSIONS.externalApi.read,
+  PERMISSIONS.externalApi.manage,
 
   PERMISSIONS.users.read,
   PERMISSIONS.users.manage,

@@ -2,7 +2,7 @@
 
 ## Status
 
-`approved`
+`implemented`
 
 ## Contexto
 
@@ -71,6 +71,12 @@ Todo artefato criado pelo simulador em domínio real é marcado como simulado:
 - alterações de ativo só ocorrem quando `Simulation.applyToOperations = true` e são revertidas no encerramento, a partir do payload registrado no evento.
 
 Consultas operacionais reais (Command Center, Reports, Audit por padrão) excluem artefatos simulados: `isSimulated = false` em `Incident`. Reports expõe um parâmetro explícito `includeSimulated` (default `false`) quando fizer sentido analítico.
+
+Uma execução com `applyToOperations=false` não escreve em ativos em nenhuma fase, inclusive ao concluir, cancelar ou falhar. Um evento com `applied: false` nunca autoriza restauração, mesmo que registre o estado anterior do ativo.
+
+Quando a execução altera um ativo, o encerramento restaura o status e a condição registrados antes da primeira alteração aplicada a esse ativo no run. A regra vale para falhas programadas e para o fluxo legado de equipamento, que registra a alteração em `INCIDENT_CREATE`. Eventos legados só autorizam restauração quando identificam o ativo, registram o estado anterior e confirmam a aplicação do efeito. Repetir falhas no mesmo ativo preserva a referência inicial de restauração.
+
+Eventos publicados por efeitos do simulador sobre incidentes ou ativos identificam a origem simulada e o run. A auditoria mantém o registro, mas exclui esses efeitos das leituras operacionais padrão, inclusive da listagem, Explorer, totais, facets e timelines. Eventos operacionais reais seguem as regras de visibilidade existentes. A trilha de lifecycle do próprio run continua sujeita às permissões de simulação e auditoria.
 
 ## 1.3 Lifecycle da execução
 
@@ -540,6 +546,19 @@ GET /reports/export.pdf    (existente, mantido)
 GET /reports/export.json   novo — JSON estruturado
 ```
 
+CSV e PDF aceitam `viewId` opcional para exportar uma `ReportSavedView` persistida:
+
+```text
+GET /reports/export.csv?viewId=<id>
+GET /reports/export.pdf?viewId=<id>
+```
+
+Quando `viewId` é informado, o backend resolve a visão antes de gerar o arquivo. A visão precisa existir e estar visível ao ator: visão privada somente para o owner; visão compartilhada para qualquer ator com `reports.read`. `reports.manage` não concede exportação por si só. Em todos os casos, o endpoint continua exigindo `reports.export`.
+
+Os filtros persistidos na visão são a fonte canônica da exportação. Parâmetros ad hoc de filtro recebidos junto com `viewId` não sobrescrevem `filters`, `metricsJson` nem `granularity`; essa regra impede que uma exportação identificada como pertencente a uma visão represente outro escopo. Sem `viewId`, o comportamento ad hoc existente permanece compatível.
+
+O CSV e o PDF identificam a visão exportada com nome, owner e data de geração. O nome de download usa um slug seguro e limitado derivado do nome da visão, com fallback `relatorio-election-ops`. A implementação reutiliza os geradores e agregações existentes; não cria cópia de dados, migration, nova permissão ou evento de leitura.
+
 `export.json` devolve:
 
 ```text
@@ -548,7 +567,7 @@ GET /reports/export.json   novo — JSON estruturado
   timeseries: { <métrica>: buckets } quando solicitado via ?metrics= }
 ```
 
-Todos os exports exigem `reports.export` e respeitam o escopo. Nenhum export inclui artefato simulado por default.
+Todos os exports exigem `reports.export` e respeitam o escopo. Nenhum export inclui artefato simulado por default. Nesta fase, a exportação por `viewId` é obrigatória para CSV e PDF; o contrato de `export.json` permanece ad hoc e inalterado.
 
 ## 2.9 Frontend
 
@@ -563,12 +582,14 @@ Todos os exports exigem `reports.export` e respeitam o escopo. Nenhum export inc
 
 As páginas por domínio existentes (`ReportsIncidentsPage`, `ReportsTransmissionPage`, `ReportsWorkforcePage`, `ReportsLogisticsPage`, `ReportsAssetsPage`, `ReportsOperationsPage`) são mantidas e passam a oferecer deep link para drill-down. `BarChart` existente é reaproveitado; nenhuma biblioteca de gráficos nova é adicionada.
 
+`/reports/views` oferece ações “Exportar CSV” e “Exportar PDF” em cada visão visível quando o ator possui `reports.export`. `/reports/export` permite selecionar uma visão salva ou manter a exportação ad hoc atual. Ao selecionar uma visão, a interface exibe de forma somente-leitura o nome, owner, compartilhamento, filtros, métricas e granularidade que serão aplicados; estados de carregamento, erro e lista vazia são explícitos.
+
 ## 2.10 Permissões
 
 ```text
 reports.read     dashboards, séries, SLA, zonas, drill-down, views read, export.json
 reports.manage   criar/editar/remover views, compartilhar views
-reports.export   CSV, PDF, JSON
+reports.export   CSV, PDF, JSON; exportar view não dispensa a visibilidade da view
 ```
 
 ## 2.11 Eventos
@@ -939,6 +960,7 @@ mapa categoria → permissão de leitura exigida:
   runbook               → knowledge.read
   risk                  → risks.read
   user                  → users.read
+  access                → users.read
   election              → elections.read
   command_center        → command-center.read
   simulation            → simulation.read
@@ -1021,6 +1043,10 @@ E2E-6  RBAC: ADMIN, SUPERVISOR, OPERATOR, TECHNICIAN, VIEWER contra rota, endpoi
 ```
 
 ## 5.4 Infraestrutura
+
+O fluxo de verificação de isolamento cria um incidente real e um simulado para o mesmo pleito e intervalo. O Command Center só reflete o incidente real. As contagens e séries de Reports e os arquivos JSON, CSV e PDF seguem o escopo efetivo de cada consulta ou visão salva: por padrão só consideram o incidente real e, com `includeSimulated=true`, incluem também o simulado. O fluxo verifica exportação autorizada, negativa para visão privada de outro usuário e preservação dos filtros da visão. Na auditoria, o fluxo confirma a correlação HTTP de uma mudança real e a exclusão de efeitos simulados nas leituras operacionais.
+
+O aceite de estabilidade exige duas execuções consecutivas da suíte com o build do checkout e PostgreSQL de teste dedicado, migrado e semeado. Cada execução parte de um banco de teste isolado ou remove suas próprias fixtures. A validação não reutiliza servidores locais cuja revisão ou banco não possam ser confirmados.
 
 E2E usa o `playwright.config.ts` existente (API + preview do web). Requer:
 
@@ -1180,6 +1206,10 @@ REP-08  drill-down devolve as entidades do bucket com deep link real e total nã
 REP-09  visões salvas têm ownership, compartilhamento por permissão e default transacional
 REP-10  export JSON estruturado existe e respeita escopo
 REP-11  artefatos simulados ficam fora das séries por default
+REP-12  CSV e PDF aceitam viewId e usam os filtros persistidos sem override ad hoc
+REP-13  view privada só é exportada pelo owner; view compartilhada respeita reports.read
+REP-14  toda exportação de view exige reports.export e identifica a visão no arquivo
+REP-15  exportação ad hoc sem viewId permanece compatível
 ```
 
 ## Transmission / NOC 2.0
@@ -1262,7 +1292,9 @@ Cobertura mínima exigida:
 Simulator     determinismo, lifecycle, validação de cenário, score e pesos, snapshots,
               replay por offset, comparação, limites de escrita cross-domain
 Reports       buckets e granularidade, fórmulas de SLA com denominador zero,
-              normalização por zona, drill-down e total não truncado, validação de métrica
+              normalização por zona, drill-down e total não truncado, validação de métrica,
+              exportação CSV/PDF por viewId, ownership/compartilhamento, precedência dos
+              filtros persistidos e compatibilidade da exportação ad hoc
 Transmission  transições e duração, primário único, failover, fórmulas de uptime,
               UNKNOWN fora do uptime, correlação gateada por permissão
 Audit         derivação de categoria/severidade, sanitização, truncamento de payload,
@@ -1321,3 +1353,11 @@ Nenhum arquivo é criado apenas para aumentar a contagem. Se a meta não for ati
 # Rastreabilidade
 
 Os commits desta fase usam escopo do plugin ou domínio afetado e os trailers de `docs/COMMIT-GUIDE.md`, apontando para este arquivo.
+
+# Reconciliação documental de conclusão — 2026-11-29
+
+O status foi conciliado com a entrega já validada em `1609a5d`, sem nova implementação ou alteração dos requisitos. O [registro de execução](../docs/execution-issues/2026-11-27-platform-depth-integration-review.md) documenta 830 testes unitários aprovados, tipos, lint, fronteiras e build, além de duas rodadas consecutivas de 31/31 cenários E2E em PostgreSQL 16 isolado, com 27 migrations e seed. O [plano da fase](../docs/plans/2026-11-27-platform-depth-integration.md) e a configuração `.github/workflows/ci.yml` registram a execução local e a infraestrutura de CI; a presença da configuração não é apresentada como evidência de uma execução remota nova nesta revisão.
+
+Business Continuity: `NOT_CREATED`. Decisão do orquestrador na reconciliação de 2026-11-29: as seis condições da Parte 8 são cumulativas e não estão todas comprovadas; em particular, não há aceite explícito que confirme o valor e a ativação desse domínio (condição 5). A medição oficial com cloc 2.12, base `5aa147c297a0e68a8201b6fe2408175b2c78aa3c` e destino `bddde29c292e766846b43b5ccb1709f2af324a45`, apresenta 13.708 linhas adicionadas, 216 modificadas e 20 removidas, com acréscimo líquido de 13.688. A meta de 100.000 linhas permanece pendente; esta métrica não dispensa o plugin por ter atingido a meta nem autoriza sua criação apenas para elevar LOC. Os critérios condicionais permanecem preservados, e a decisão pode ser reavaliada quando houver evidência das condições restantes.
+
+O fechamento abrange o núcleo obrigatório e a decisão explícita sobre o escopo condicional. A mudança posterior do mapa administrativo de auditoria foi especificada e validada em `5dcf85b` e `7f9c8f7`, com evidências na SPEC de administração.

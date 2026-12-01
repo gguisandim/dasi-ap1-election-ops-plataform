@@ -1,0 +1,133 @@
+{
+  "initial": {
+    "date": "2026-11-17",
+    "commit": "5aa147c297a0e68a8201b6fe2408175b2c78aa3c",
+    "clocVersion": "2.12",
+    "code": 83517,
+    "files": 751,
+    "note": "Checkpoint do repositório antes da contagem contínua. O total acompanha o código atual; o checkpoint serve de referência histórica.",
+    "officialCommand": "cloc . --vcs=git --exclude-dir=node_modules,vendor,dist,build,prompts --exclude-lang=Markdown,JSON,YAML,CSV,Text,SVG --not-match-f='(lock|\\.min\\.)'",
+    "languages": {
+      "TypeScript": {
+        "nFiles": 685,
+        "code": 73574
+      },
+      "CSS": {
+        "nFiles": 28,
+        "code": 3680
+      },
+      "Prisma Schema": {
+        "nFiles": 1,
+        "code": 3054
+      },
+      "SQL": {
+        "nFiles": 25,
+        "code": 2218
+      },
+      "JavaScript": {
+        "nFiles": 8,
+        "code": 926
+      },
+      "PowerShell": {
+        "nFiles": 3,
+        "code": 53
+      },
+      "HTML": {
+        "nFiles": 1,
+        "code": 12
+      }
+    }
+  },
+  "checkpoints": [
+    {
+      "date": "2026-11-17T06:08:44.473Z",
+      "commit": "8094cab67e56c1600642fb54f21e1cd223603705",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 83692,
+      "files": 752,
+      "deltaSincePrevious": 175
+    },
+    {
+      "date": "2026-11-17T07:09:58.801Z",
+      "commit": "d16ef38daea4f9cea89ef4ea69ee0ba2265803b4",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 83971,
+      "files": 753,
+      "deltaSincePrevious": 279
+    },
+    {
+      "date": "2026-11-17T14:16:18.847Z",
+      "commit": "edad0accac9207be573556f290be657a60977e2b",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 84932,
+      "files": 778,
+      "deltaSincePrevious": 961
+    },
+    {
+      "date": "2026-11-18T22:34:04.594Z",
+      "commit": "edad0accac9207be573556f290be657a60977e2b",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 93500,
+      "files": 807,
+      "deltaSincePrevious": 8568
+    },
+    {
+      "date": "2026-11-18T22:48:10.119Z",
+      "commit": "64cbd7c62530a32f8905ebe50b295f66a060fe6d",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 94061,
+      "files": 807,
+      "deltaSincePrevious": 561
+    },
+    {
+      "date": "2026-11-25T00:42:13.185Z",
+      "commit": "324a66ca3c28914fbe44091f79b25ef4cee7eff6",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 94061,
+      "files": 807,
+      "deltaSincePrevious": 0
+    },
+    {
+      "date": "2026-11-25T00:50:59.701Z",
+      "commit": "dfd532ffcccc22ad7c6aa24afee4e4c6a09b5f7c",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 94061,
+      "files": 807,
+      "deltaSincePrevious": 0
+    },
+    {
+      "date": "2026-11-27T04:47:44.908Z",
+      "commit": "bd29ba09f4fefdb60c7428fb68bd2efd366b7beb",
+      "workingTreeDirty": true,
+      "clocVersion": "2.12",
+      "code": 94290,
+      "files": 808,
+      "deltaSincePrevious": 229
+    },
+    {
+      "date": "2026-11-29T05:55:55.726Z",
+      "commit": "e0b9187464ee3f1d562d135ac9eb481ff924496a",
+      "workingTreeDirty": false,
+      "clocVersion": "2.12",
+      "code": 97920,
+      "files": 820,
+      "deltaSincePrevious": 3630
+    },
+    {
+      "date": "2026-11-30T04:42:36.498Z",
+      "commit": "b060c0dce75c091c78a2527950db054e160132ca",
+      "workingTreeDirty": false,
+      "clocVersion": "2.12",
+      "code": 98819,
+      "files": 823,
+      "deltaSincePrevious": 899
+    }
+  ]
+}

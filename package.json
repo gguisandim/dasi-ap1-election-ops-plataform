@@ -32,6 +32,7 @@
     "db:seed": "npm run build:security && tsx packages/database/prisma/seed.ts",
     "db:validate": "prisma validate --schema packages/database/prisma/schema.prisma",
     "count:loc": "node scripts/count-loc.mjs",
+    "loc:total": "node scripts/count-loc-total.mjs",
     "build:security": "npm run build -w @eops/security",
     "build:event-bus": "npm run build -w @eops/event-bus",
     "pretest": "npm run build:security && npm run build:event-bus"
@@ -39,12 +40,13 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.55.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "concurrently": "9.2.4",
     "dotenv": "17.4.2",
     "eslint": "9.39.5",
     "globals": "16.5.0",
-    "prisma": "6.19.3",
     "prettier": "3.9.9",
+    "prisma": "6.19.3",
     "tsx": "4.23.15",
     "typescript-eslint": "8.71.0",
     "vitest": "3.2.7"

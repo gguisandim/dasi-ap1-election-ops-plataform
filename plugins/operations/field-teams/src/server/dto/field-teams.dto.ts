@@ -6,9 +6,14 @@ import {
   MemberAvailability,
   TaskPriority,
 } from "@prisma/client";
-import { Transform } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsArray,
+  ArrayMaxSize,
+  ArrayUnique,
+  ValidateNested,
+  ValidateIf,
+  Matches,
   IsBoolean,
   IsDateString,
   IsEmail,
@@ -61,7 +66,18 @@ export class CreateMemberDto {
   @IsEnum(MemberAvailability) @IsOptional() status?: MemberAvailability;
   @IsArray() @IsString({ each: true }) @IsOptional() specialtyIds?: string[];
 }
+export class MemberQualificationDto {
+  @IsString() @Length(1, 200) specialtyId!: string;
+  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) validUntil!: string;
+}
 export class UpdateMemberDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique((item: MemberQualificationDto) => item?.specialtyId)
+  @ValidateNested({ each: true })
+  @Type(() => MemberQualificationDto)
+  qualifications?: MemberQualificationDto[];
   @IsString() @IsOptional() teamId?: string;
   @IsString() @IsOptional() roleId?: string;
   @IsString() @Length(2, 160) @IsOptional() name?: string;
@@ -88,6 +104,13 @@ export class UpdateUnavailabilityDto {
   @IsString() @IsOptional() notes?: string;
 }
 export class CreateAllocationDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Length(1, 200, { each: true })
+  requiredQualificationIds?: string[];
   @IsString() electionId!: string;
   @IsString() @IsOptional() teamId?: string;
   @IsString() @IsOptional() memberId?: string;
@@ -133,11 +156,18 @@ export class CreateDispatchDto {
   @IsString() @IsOptional() electoralZoneId?: string;
   @IsString() @IsOptional() pollingPlaceId?: string;
   @IsEnum(TaskPriority) @IsOptional() priority?: TaskPriority;
-  @IsArray() @IsString({ each: true }) @IsOptional() requiredSpecialtyIds?: string[];
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  requiredSpecialtyIds?: string[];
   @IsInt() @Min(1) @IsOptional() requiredTeamSize?: number;
   @IsString() @MaxLength(1000) @IsOptional() capabilityOverrideReason?: string;
 }
 export class UpdateDispatchStatusDto {
+  @IsEnum(FieldDispatchStatus)
+  @IsOptional()
+  expectedStatus?: FieldDispatchStatus;
+  @IsDateString() @IsOptional() expectedUpdatedAt?: string;
   @IsEnum(FieldDispatchStatus) status!: FieldDispatchStatus;
   @IsString() @Length(3, 1000) @IsOptional() reason?: string;
   @IsString() @Length(3, 2000) @IsOptional() summary?: string;
