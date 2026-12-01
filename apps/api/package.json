@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start:dev": "nest build && node ../../scripts/sync-server-workspace-dist.mjs && concurrently -k -n compiler,server,exports \"nest build --watch\" \"node --watch dist/apps/api/src/main.js\" \"node ../../scripts/sync-server-workspace-dist.mjs --watch\"",
+    "start:dev": "nest build && node ../../scripts/sync-server-workspace-dist.mjs && concurrently -k -n compiler,server,exports \"nest build --watch\" \"node --import=tsx --watch dist/apps/api/src/main.js\" \"node ../../scripts/sync-server-workspace-dist.mjs --watch\"",
     "start:prod": "node dist/apps/api/src/main.js",
     "build": "nest build",
     "typecheck": "tsc --noEmit",
